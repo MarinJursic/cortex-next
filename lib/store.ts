@@ -1,0 +1,119 @@
+import { create } from "zustand";
+
+import type { AnalysisSummary, FrameEvent, StreamEvent } from "@/lib/schemas";
+
+export type AnalysisPhase = "idle" | "connecting" | "preparing" | "streaming" | "complete" | "error";
+
+type CortexState = {
+  phase: AnalysisPhase;
+  statusText: string;
+  provider: string | null;
+  sessionId: string | null;
+  currentPrompt: string;
+  latestFrame: FrameEvent | null;
+  summary: AnalysisSummary | null;
+  errorMessage: string | null;
+  begin: (prompt: string) => void;
+  applyEvent: (event: StreamEvent) => void;
+  fail: (message: string) => void;
+  reset: () => void;
+};
+
+const initialState = {
+  phase: "idle" as AnalysisPhase,
+  statusText: "Awaiting a phrase to analyze.",
+  provider: null as string | null,
+  sessionId: null as string | null,
+  currentPrompt: "",
+  latestFrame: null as FrameEvent | null,
+  summary: null as AnalysisSummary | null,
+  errorMessage: null as string | null,
+};
+
+export const useCortexStore = create<CortexState>((set) => ({
+  ...initialState,
+  begin: (prompt) =>
+    set({
+      ...initialState,
+      phase: "connecting",
+      currentPrompt: prompt,
+      statusText: "Opening the analysis channel.",
+    }),
+  applyEvent: (event) =>
+    set((state) => {
+      switch (event.type) {
+        case "session.accepted":
+          return {
+            ...state,
+            provider: event.provider,
+            sessionId: event.session_id,
+            statusText: `Connected to the ${event.provider} provider.`,
+          };
+        case "analysis.preparing_events":
+          return {
+            ...state,
+            phase: "preparing",
+            sessionId: event.session_id,
+            statusText: event.message,
+          };
+        case "analysis.started":
+          return {
+            ...state,
+            phase: "streaming",
+            sessionId: event.session_id,
+            statusText: event.message,
+          };
+        case "analysis.frame":
+          return {
+            ...state,
+            phase: "streaming",
+            latestFrame: event,
+            sessionId: event.session_id,
+            statusText: `${event.emphasis} • ${Math.round(event.progress * 100)}%`,
+          };
+        case "analysis.summary": {
+          return {
+            ...state,
+            phase: "complete",
+            sessionId: event.session_id,
+            provider: event.provider,
+            summary: {
+              headline: event.headline,
+              narrative: event.narrative,
+              provider: event.provider,
+              scores: event.scores,
+              top_regions: event.top_regions,
+            },
+            statusText: event.headline,
+            errorMessage: null,
+          };
+        }
+        case "analysis.error":
+          return {
+            ...state,
+            phase: "error",
+            sessionId: event.session_id,
+            errorMessage: event.message,
+            statusText: "The analysis stream failed.",
+          };
+        case "analysis.done":
+          return state.summary
+            ? {
+                ...state,
+                phase: "complete",
+                sessionId: event.session_id,
+              }
+            : state;
+        default:
+          return state;
+      }
+    }),
+  fail: (message) =>
+    set((state) => ({
+      ...state,
+      phase: "error",
+      errorMessage: message,
+      statusText: "The analysis stream failed.",
+    })),
+  reset: () => set(initialState),
+}));
