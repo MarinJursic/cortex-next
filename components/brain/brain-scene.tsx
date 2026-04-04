@@ -27,6 +27,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LoopSubdivision } from "three-subdivide";
 
 import lookupJson from "@/data/fsaverage5-vertex-lookup.json";
@@ -61,11 +62,11 @@ type HemisphereRuntime = {
   surfaceArea: number;
   outlineMesh: Mesh;
   shellMesh: Mesh;
-  overlayMesh: Mesh;
-  overlayColors: Float32Array;
-  faceToSamples: Uint16Array;
-  faceRegions: Uint8Array;
-  faceCount: number;
+  shellColorAttribute: BufferAttribute;
+  shellColors: Float32Array;
+  vertexToSamples: Uint16Array;
+  vertexRegions: Uint8Array;
+  vertexCount: number;
 };
 
 const vertexLookup = lookupJson as VertexLookupAsset;
@@ -82,6 +83,7 @@ const SUBDIVISION_PARAMS = {
   preserveEdges: true,
   uvSmooth: false,
 } as const;
+const SHELL_SUBDIVISIONS = 1;
 
 const SAMPLE_REGION_LOOKUP = buildSampleRegionLookup(
   vertexLookup.pointsPerHemisphere,
@@ -91,7 +93,7 @@ const SAMPLE_REGION_LOOKUP = buildSampleRegionLookup(
 const LEFT_VERTEX_TO_SAMPLE = Uint16Array.from(vertexLookup.left.vertexToSample);
 const RIGHT_VERTEX_TO_SAMPLE = Uint16Array.from(vertexLookup.right.vertexToSample);
 
-const NEUTRAL = new Color("#ffffff");
+const NEUTRAL = new Color("#f3f5f8");
 const PALE = new Color("#fffce9");
 const YELLOW = new Color("#fff45d");
 const ORANGE = new Color("#ff9529");
@@ -127,8 +129,9 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.02;
+    renderer.toneMappingExposure = 0.96;
     renderer.setClearColor(0xffffff, 0);
+    renderer.shadowMap.enabled = false;
     container.appendChild(renderer.domElement);
 
     const scene = new Scene();
@@ -154,20 +157,24 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
     controls.maxPolarAngle = Math.PI - 0.001;
     controls.target.set(0, 0, 0);
 
-    scene.add(new AmbientLight(0xffffff, 1.45));
-    scene.add(new HemisphereLight(0xffffff, 0xe5ecf3, 1));
+    scene.add(new AmbientLight(0xffffff, 0.56));
+    scene.add(new HemisphereLight(0xfafcff, 0xd9e4ee, 0.44));
 
-    const keyLight = new DirectionalLight(0xffffff, 1.6);
-    keyLight.position.set(2.7, 3.4, 5.2);
+    const keyLight = new DirectionalLight(0xffffff, 1.54);
+    keyLight.position.set(2.7, 3.1, 5.6);
     scene.add(keyLight);
 
-    const fillLight = new DirectionalLight(0xcad7e5, 0.95);
-    fillLight.position.set(-3.1, 1.6, 4.4);
+    const fillLight = new DirectionalLight(0xd6dfeb, 0.88);
+    fillLight.position.set(-3.3, 1.6, 3.7);
     scene.add(fillLight);
 
-    const rimLight = new DirectionalLight(0xf3d6bf, 0.5);
-    rimLight.position.set(0.5, -2.2, 3.2);
+    const rimLight = new DirectionalLight(0xe7edf5, 1.05);
+    rimLight.position.set(-1.9, -0.9, -3.6);
     scene.add(rimLight);
+
+    const topLight = new DirectionalLight(0xffffff, 0.58);
+    topLight.position.set(0, 4.4, 2.4);
+    scene.add(topLight);
 
     const root = new Group();
     root.scale.setScalar(0.01);
@@ -433,81 +440,74 @@ function createHemisphereRuntime(
   const pialMesh = extractPrimaryMesh(pialScene);
   const inflatedMesh = extractPrimaryMesh(inflatedScene);
 
-  const shellSource = LoopSubdivision.modify(pialMesh.geometry.clone(), 2, SUBDIVISION_PARAMS);
-  const shellInflatedSource = LoopSubdivision.modify(
-    inflatedMesh.geometry.clone(),
-    2,
+  const shellSourceRaw = LoopSubdivision.modify(
+    pialMesh.geometry.clone(),
+    SHELL_SUBDIVISIONS,
     SUBDIVISION_PARAMS,
   );
+  const shellInflatedSourceRaw = LoopSubdivision.modify(
+    inflatedMesh.geometry.clone(),
+    SHELL_SUBDIVISIONS,
+    SUBDIVISION_PARAMS,
+  );
+  const shellSource = mergeVertices(shellSourceRaw, 1e-4);
+  const shellInflatedSource = mergeVertices(shellInflatedSourceRaw, 1e-4);
+  shellSourceRaw.dispose();
+  shellInflatedSourceRaw.dispose();
   shellSource.computeVertexNormals();
   shellInflatedSource.computeVertexNormals();
 
   const shellInflatedPositions = Float32Array.from(
     (shellInflatedSource.getAttribute("position").array as ArrayLike<number>),
   );
+  if (shellInflatedPositions.length !== shellSource.getAttribute("position").array.length) {
+    throw new Error("Subdivided hemisphere morph targets do not align.");
+  }
   const shellGeometry = shellSource.clone();
   shellGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
   shellGeometry.computeVertexNormals();
 
   const outlineGeometry = shellSource.clone();
   outlineGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
-
-  const overlayBase = ensureNonIndexed(pialMesh.geometry.clone());
-  const overlayInflated = ensureNonIndexed(inflatedMesh.geometry.clone());
-  const overlayInflatedPositions = Float32Array.from(
-    (overlayInflated.getAttribute("position").array as ArrayLike<number>),
+  const vertexToSamples = buildNearestVertexSampleLookup(
+    pialMesh.geometry,
+    shellGeometry,
+    vertexToSample,
   );
-  const overlayGeometry = overlayBase.clone();
-  overlayGeometry.morphAttributes.position = [new BufferAttribute(overlayInflatedPositions, 3)];
-
-  const faceLookup = buildFaceLookups(pialMesh.geometry, vertexToSample);
-  const overlayColors = new Float32Array(
-    (overlayGeometry.getAttribute("position").count ?? faceLookup.faceCount * 3) * 3,
-  );
-  overlayGeometry.setAttribute("color", new BufferAttribute(overlayColors, 3));
+  const vertexRegions = buildVertexRegionLookup(vertexToSamples);
+  const vertexCount = shellGeometry.getAttribute("position").count;
+  const shellColors = new Float32Array(vertexCount * 3);
+  const shellColorAttribute = new BufferAttribute(shellColors, 3);
+  shellGeometry.setAttribute("color", shellColorAttribute);
 
   const outlineMaterial = new MeshBasicMaterial({
-    color: side === "left" ? 0x93a2b3 : 0x98a5b4,
+    color: side === "left" ? 0xaab4c0 : 0xaeb7c2,
     transparent: true,
-    opacity: 0.14,
+    opacity: 0.16,
     side: BackSide,
     depthWrite: false,
   });
 
   const shellMaterial = new MeshPhysicalMaterial({
-    color: side === "left" ? 0xf2f4f6 : 0xf4f6f8,
-    emissive: side === "left" ? 0xe7ecef : 0xe9edf1,
-    emissiveIntensity: 0.08,
-    roughness: 0.42,
+    color: 0xffffff,
+    vertexColors: true,
+    emissive: side === "left" ? 0xd8e1eb : 0xdbe3ec,
+    emissiveIntensity: 0.028,
+    roughness: 0.78,
     metalness: 0,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.28,
+    clearcoat: 0.02,
+    clearcoatRoughness: 0.86,
     transmission: 0,
     transparent: false,
     side: DoubleSide,
   });
 
-  const overlayMaterial = new MeshBasicMaterial({
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.92,
-    side: DoubleSide,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
-  });
-
   const outlineMesh = new Mesh(outlineGeometry, outlineMaterial);
-  outlineMesh.scale.setScalar(1.006);
+  outlineMesh.scale.setScalar(1.008);
   outlineMesh.morphTargetInfluences = [0];
 
   const shellMesh = new Mesh(shellGeometry, shellMaterial);
   shellMesh.morphTargetInfluences = [0];
-
-  const overlayMesh = new Mesh(overlayGeometry, overlayMaterial);
-  overlayMesh.morphTargetInfluences = [0];
-  overlayMesh.scale.setScalar(1.002);
 
   shellGeometry.computeBoundingBox();
   const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
@@ -515,13 +515,11 @@ function createHemisphereRuntime(
 
   outlineMesh.position.copy(pivot).multiplyScalar(-1);
   shellMesh.position.copy(pivot).multiplyScalar(-1);
-  overlayMesh.position.copy(pivot).multiplyScalar(-1);
 
   const group = new Group();
   group.position.copy(pivot);
   group.add(outlineMesh);
   group.add(shellMesh);
-  group.add(overlayMesh);
 
   return {
     group,
@@ -530,11 +528,11 @@ function createHemisphereRuntime(
     surfaceArea: surfaceMetrics.area,
     outlineMesh,
     shellMesh,
-    overlayMesh,
-    overlayColors,
-    faceToSamples: faceLookup.faceToSamples,
-    faceRegions: faceLookup.faceRegions,
-    faceCount: faceLookup.faceCount,
+    shellColorAttribute,
+    shellColors,
+    vertexToSamples,
+    vertexRegions,
+    vertexCount,
   };
 }
 
@@ -549,8 +547,7 @@ function updateHemisphere(
 ) {
   const outlineMaterial = runtime.outlineMesh.material as MeshBasicMaterial;
   const shellMaterial = runtime.shellMesh.material as MeshPhysicalMaterial;
-  const overlayMaterial = runtime.overlayMesh.material as MeshBasicMaterial;
-  const overlayColorAttribute = runtime.overlayMesh.geometry.getAttribute("color") as BufferAttribute;
+  const shellColorAttribute = runtime.shellColorAttribute;
 
   const morphTarget = getMorphTarget(phase);
   const spreadFactor = getHemisphereSpread(phase, isOpen);
@@ -579,34 +576,22 @@ function updateHemisphere(
   if (shellInfluence) {
     shellInfluence[0] = MathUtils.lerp(shellInfluence[0] ?? 0, morphTarget, 0.08);
   }
-  const overlayInfluence = runtime.overlayMesh.morphTargetInfluences;
-  if (overlayInfluence) {
-    overlayInfluence[0] = MathUtils.lerp(overlayInfluence[0] ?? 0, morphTarget, 0.08);
-  }
 
   outlineMaterial.opacity =
-    phase === "complete" ? 0.11 : phase === "streaming" ? 0.09 : 0.07;
+    phase === "complete" ? 0.14 : phase === "streaming" ? 0.13 : 0.1;
   shellMaterial.emissiveIntensity =
-    phase === "streaming" ? 0.12 : phase === "complete" ? 0.08 : 0.06;
-  overlayMaterial.opacity =
-    phase === "streaming" ? 0.92 : phase === "complete" ? 0.84 : phase === "preparing" ? 0.22 : 0.1;
+    phase === "streaming" ? 0.05 : phase === "complete" ? 0.034 : 0.024;
 
-  const colors = runtime.overlayColors;
-  for (let faceIndex = 0; faceIndex < runtime.faceCount; faceIndex += 1) {
-    const lookupBase = faceIndex * 3;
-    const sampleA = runtime.faceToSamples[lookupBase];
-    const sampleB = runtime.faceToSamples[lookupBase + 1];
-    const sampleC = runtime.faceToSamples[lookupBase + 2];
-    const regionIndex = runtime.faceRegions[faceIndex];
-
-    const streamed = activations
-      ? (activations[sampleA] + activations[sampleB] + activations[sampleC]) / 3
-      : 0;
+  const colors = runtime.shellColors;
+  for (let vertexIndex = 0; vertexIndex < runtime.vertexCount; vertexIndex += 1) {
+    const sample = runtime.vertexToSamples[vertexIndex];
+    const regionIndex = runtime.vertexRegions[vertexIndex];
+    const streamed = activations ? activations[sample] : 0;
     const focused = Math.pow(Math.max((streamed - 0.18) / 0.82, 0), 1.35);
-    const idle = 0.014 + 0.018 * ((Math.sin(elapsed * 0.84 + faceIndex * 0.017) + 1) * 0.5);
+    const idle = 0.014 + 0.018 * ((Math.sin(elapsed * 0.84 + vertexIndex * 0.011) + 1) * 0.5);
     const sweep =
       phase === "preparing"
-        ? 0.1 * ((Math.sin(elapsed * 4.6 + regionIndex * 0.6 + faceIndex * 0.005) + 1) * 0.5)
+        ? 0.1 * ((Math.sin(elapsed * 4.6 + regionIndex * 0.6 + vertexIndex * 0.003) + 1) * 0.5)
         : 0;
 
     let intensity = idle;
@@ -625,23 +610,24 @@ function updateHemisphere(
     if (intensity < 0.08) {
       scratchColor.copy(NEUTRAL);
     } else if (intensity < 0.28) {
-      scratchColor.lerpColors(PALE, YELLOW, (intensity - 0.08) / 0.2);
+      scratchColor.lerpColors(NEUTRAL, PALE, (intensity - 0.08) / 0.2);
     } else if (intensity < 0.62) {
-      scratchColor.lerpColors(YELLOW, ORANGE, (intensity - 0.28) / 0.34);
+      scratchColor.lerpColors(PALE, YELLOW, (intensity - 0.28) / 0.34);
     } else {
-      scratchColor.lerpColors(ORANGE, RED, Math.min((intensity - 0.62) / 0.38, 1));
+      const heat = Math.min((intensity - 0.62) / 0.38, 1);
+      scratchColor.lerpColors(YELLOW, ORANGE, heat * 0.82);
+      if (heat > 0.72) {
+        scratchColor.lerp(RED, (heat - 0.72) / 0.28 * 0.4);
+      }
     }
 
-    const colorBase = faceIndex * 9;
-    for (let vertexOffset = 0; vertexOffset < 3; vertexOffset += 1) {
-      const target = colorBase + vertexOffset * 3;
-      colors[target] = scratchColor.r;
-      colors[target + 1] = scratchColor.g;
-      colors[target + 2] = scratchColor.b;
-    }
+    const target = vertexIndex * 3;
+    colors[target] = scratchColor.r;
+    colors[target + 1] = scratchColor.g;
+    colors[target + 2] = scratchColor.b;
   }
 
-  overlayColorAttribute.needsUpdate = true;
+  shellColorAttribute.needsUpdate = true;
 }
 
 function extractPrimaryMesh(root: Group): Mesh<BufferGeometry, Material | Material[]> {
@@ -660,10 +646,6 @@ function extractPrimaryMesh(root: Group): Mesh<BufferGeometry, Material | Materi
   return mesh;
 }
 
-function ensureNonIndexed(geometry: BufferGeometry) {
-  return geometry.index ? geometry.toNonIndexed() : geometry;
-}
-
 function buildSampleRegionLookup(pointsPerHemisphere: number, regionCounts: number[]) {
   const lookup = new Uint8Array(pointsPerHemisphere);
   let cursor = 0;
@@ -678,35 +660,106 @@ function buildSampleRegionLookup(pointsPerHemisphere: number, regionCounts: numb
   return lookup;
 }
 
-function buildFaceLookups(geometry: BufferGeometry, vertexToSample: Uint16Array) {
-  const index = geometry.getIndex();
-  const vertexCount = geometry.getAttribute("position").count;
-  const faceCount = index ? index.count / 3 : vertexCount / 3;
-  const faceToSamples = new Uint16Array(faceCount * 3);
-  const faceRegions = new Uint8Array(faceCount);
+function buildVertexRegionLookup(vertexToSample: Uint16Array) {
+  const vertexRegions = new Uint8Array(vertexToSample.length);
+  for (let index = 0; index < vertexToSample.length; index += 1) {
+    vertexRegions[index] = SAMPLE_REGION_LOOKUP[vertexToSample[index]];
+  }
+  return vertexRegions;
+}
 
-  for (let faceIndex = 0; faceIndex < faceCount; faceIndex += 1) {
-    const lookupBase = faceIndex * 3;
-    const vertexA = index ? index.getX(lookupBase) : lookupBase;
-    const vertexB = index ? index.getX(lookupBase + 1) : lookupBase + 1;
-    const vertexC = index ? index.getX(lookupBase + 2) : lookupBase + 2;
+function buildNearestVertexSampleLookup(
+  sourceGeometry: BufferGeometry,
+  targetGeometry: BufferGeometry,
+  sourceVertexToSample: Uint16Array,
+) {
+  const sourcePosition = sourceGeometry.getAttribute("position") as BufferAttribute | undefined;
+  const targetPosition = targetGeometry.getAttribute("position") as BufferAttribute | undefined;
 
-    const sampleA = vertexToSample[vertexA];
-    const sampleB = vertexToSample[vertexB];
-    const sampleC = vertexToSample[vertexC];
-
-    faceToSamples[lookupBase] = sampleA;
-    faceToSamples[lookupBase + 1] = sampleB;
-    faceToSamples[lookupBase + 2] = sampleC;
-    faceRegions[faceIndex] = Math.round(
-      (SAMPLE_REGION_LOOKUP[sampleA] +
-        SAMPLE_REGION_LOOKUP[sampleB] +
-        SAMPLE_REGION_LOOKUP[sampleC]) /
-        3,
-    );
+  if (!sourcePosition || !targetPosition) {
+    return Uint16Array.from(sourceVertexToSample);
   }
 
-  return { faceToSamples, faceRegions, faceCount };
+  const bounds = new Box3().setFromBufferAttribute(sourcePosition);
+  const boundsSize = bounds.getSize(new Vector3());
+  const gridCellSize = Math.max(Math.max(boundsSize.x, boundsSize.y, boundsSize.z) / 26, 0.01);
+  const grid = new Map<string, number[]>();
+  const sourceVector = new Vector3();
+  const targetVector = new Vector3();
+  const delta = new Vector3();
+
+  for (let sourceIndex = 0; sourceIndex < sourcePosition.count; sourceIndex += 1) {
+    sourceVector.fromBufferAttribute(sourcePosition, sourceIndex);
+    const key = gridKey(sourceVector, bounds.min, gridCellSize);
+    const cell = grid.get(key);
+    if (cell) {
+      cell.push(sourceIndex);
+    } else {
+      grid.set(key, [sourceIndex]);
+    }
+  }
+
+  const mapped = new Uint16Array(targetPosition.count);
+  for (let targetIndex = 0; targetIndex < targetPosition.count; targetIndex += 1) {
+    targetVector.fromBufferAttribute(targetPosition, targetIndex);
+
+    let nearestIndex = -1;
+    let nearestDistance = Number.POSITIVE_INFINITY;
+    const baseX = Math.floor((targetVector.x - bounds.min.x) / gridCellSize);
+    const baseY = Math.floor((targetVector.y - bounds.min.y) / gridCellSize);
+    const baseZ = Math.floor((targetVector.z - bounds.min.z) / gridCellSize);
+
+    for (let radius = 0; radius <= 2 && nearestIndex === -1; radius += 1) {
+      for (let offsetX = -radius; offsetX <= radius; offsetX += 1) {
+        for (let offsetY = -radius; offsetY <= radius; offsetY += 1) {
+          for (let offsetZ = -radius; offsetZ <= radius; offsetZ += 1) {
+            if (
+              Math.max(Math.abs(offsetX), Math.abs(offsetY), Math.abs(offsetZ)) !== radius
+            ) {
+              continue;
+            }
+
+            const key = `${baseX + offsetX}|${baseY + offsetY}|${baseZ + offsetZ}`;
+            const candidates = grid.get(key);
+            if (!candidates) {
+              continue;
+            }
+
+            for (const candidateIndex of candidates) {
+              sourceVector.fromBufferAttribute(sourcePosition, candidateIndex);
+              const distance = delta.subVectors(targetVector, sourceVector).lengthSq();
+              if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestIndex = candidateIndex;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    if (nearestIndex === -1) {
+      for (let sourceIndex = 0; sourceIndex < sourcePosition.count; sourceIndex += 1) {
+        sourceVector.fromBufferAttribute(sourcePosition, sourceIndex);
+        const distance = delta.subVectors(targetVector, sourceVector).lengthSq();
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          nearestIndex = sourceIndex;
+        }
+      }
+    }
+
+    mapped[targetIndex] = sourceVertexToSample[Math.max(nearestIndex, 0)];
+  }
+
+  return mapped;
+}
+
+function gridKey(position: Vector3, min: Vector3, cellSize: number) {
+  const x = Math.floor((position.x - min.x) / cellSize);
+  const y = Math.floor((position.y - min.y) / cellSize);
+  const z = Math.floor((position.z - min.z) / cellSize);
+  return `${x}|${y}|${z}`;
 }
 
 function computeSurfaceCentroid(geometry: BufferGeometry) {
@@ -760,16 +813,16 @@ function computeSurfaceCentroid(geometry: BufferGeometry) {
 
 function getMorphTarget(phase: AnalysisPhase) {
   if (phase === "streaming") {
-    return 0.62;
+    return 0.03;
   }
   if (phase === "complete") {
-    return 0.18;
+    return 0.012;
   }
   if (phase === "preparing") {
-    return 0.1;
+    return 0.008;
   }
   if (phase === "connecting") {
-    return 0.06;
+    return 0.004;
   }
   return 0;
 }
@@ -870,8 +923,6 @@ function disposeHemisphere(runtime: HemisphereRuntime | null) {
   }
   runtime.outlineMesh.geometry.dispose();
   runtime.shellMesh.geometry.dispose();
-  runtime.overlayMesh.geometry.dispose();
   (runtime.outlineMesh.material as MeshBasicMaterial).dispose();
   (runtime.shellMesh.material as MeshPhysicalMaterial).dispose();
-  (runtime.overlayMesh.material as MeshBasicMaterial).dispose();
 }
