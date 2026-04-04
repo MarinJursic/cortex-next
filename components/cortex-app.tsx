@@ -5,6 +5,7 @@ import { useDeferredValue, useEffect, useRef, useState, useTransition } from "re
 
 import BrainScene from "@/components/brain/brain-scene";
 import { BrainSplitSwitch } from "@/components/ui/brain-split-switch";
+import { LoadingCurtain } from "@/components/ui/loading-curtain";
 import { PromptComposer } from "@/components/ui/prompt-composer";
 import { ScorePanel } from "@/components/ui/score-panel";
 import { openAnalysisStream } from "@/lib/analysis-stream";
@@ -14,7 +15,12 @@ export function CortexApp() {
   const [isPending, startTransition] = useTransition();
   const [brainOpen, setBrainOpen] = useState(false);
   const [viewportWidth, setViewportWidth] = useState<number | null>(null);
+  const [brainLoadProgress, setBrainLoadProgress] = useState(0);
+  const [brainReady, setBrainReady] = useState(false);
+  const [displayLoaderProgress, setDisplayLoaderProgress] = useState(0);
+  const [loaderVisible, setLoaderVisible] = useState(true);
   const disconnectRef = useRef<(() => void) | null>(null);
+  const loaderDismissQueuedRef = useRef(false);
 
   const phase = useCortexStore((state) => state.phase);
   const latestFrame = useCortexStore((state) => state.latestFrame);
@@ -47,6 +53,49 @@ export function CortexApp() {
       disconnectRef.current?.();
     };
   }, []);
+
+  useEffect(() => {
+    if (!loaderVisible) {
+      return;
+    }
+
+    let frameId = 0;
+
+    const update = () => {
+      const targetProgress = brainReady
+        ? 1
+        : Math.min(Math.max(brainLoadProgress, 0.01), 0.992);
+
+      setDisplayLoaderProgress((previous) => {
+        const optimisticTarget = brainReady
+          ? 1
+          : Math.min(0.94, targetProgress + 0.16 * (1 - targetProgress));
+        const delta = targetProgress - previous;
+        const maxStep = brainReady ? 0.026 : 0.04;
+        const minStep = brainReady ? 0.0028 : 0.0065;
+        const easingFactor = brainReady ? 0.18 : 0.22;
+        const progressed =
+          delta > 0
+            ? Math.min(targetProgress, previous + Math.min(maxStep, Math.max(minStep, delta * easingFactor)))
+            : previous;
+        const next = brainReady
+          ? progressed
+          : Math.min(optimisticTarget, progressed + 0.0012);
+
+        if (brainReady && next >= 0.999 && !loaderDismissQueuedRef.current) {
+          loaderDismissQueuedRef.current = true;
+          window.setTimeout(() => setLoaderVisible(false), 400);
+          return 1;
+        }
+        return next;
+      });
+
+      frameId = window.requestAnimationFrame(update);
+    };
+
+    frameId = window.requestAnimationFrame(update);
+    return () => window.cancelAnimationFrame(frameId);
+  }, [brainLoadProgress, brainReady, loaderVisible]);
 
   function handleSubmit(text: string) {
     disconnectRef.current?.();
@@ -86,7 +135,11 @@ export function CortexApp() {
         frame={latestFrame}
         isOpen={brainOpen}
         onToggleOpen={() => setBrainOpen((open) => !open)}
+        onProgress={setBrainLoadProgress}
+        onReady={() => setBrainReady(true)}
       />
+
+      <LoadingCurtain visible={loaderVisible} progress={displayLoaderProgress} />
 
       <AnimatePresence initial={false}>
         {showIdleChrome ? (

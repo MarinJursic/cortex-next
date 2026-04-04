@@ -39,6 +39,8 @@ type BrainSceneProps = {
   frame: FrameEvent | null;
   isOpen: boolean;
   onToggleOpen?: () => void;
+  onProgress?: (progress: number) => void;
+  onReady?: () => void;
 };
 
 type HemisphereId = "left" | "right";
@@ -100,19 +102,30 @@ const ORANGE = new Color("#ff9529");
 const RED = new Color("#ff4d16");
 const ORBIT_RADIUS = 6.35;
 
-export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: BrainSceneProps) {
+export default function BrainScene({
+  phase,
+  frame,
+  isOpen,
+  onToggleOpen,
+  onProgress,
+  onReady,
+}: BrainSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef(phase);
   const frameRef = useRef(frame);
   const openRef = useRef(isOpen);
   const toggleOpenRef = useRef(onToggleOpen);
+  const progressRef = useRef(onProgress);
+  const readyRef = useRef(onReady);
 
   useEffect(() => {
     phaseRef.current = phase;
     frameRef.current = frame;
     openRef.current = isOpen;
     toggleOpenRef.current = onToggleOpen;
-  }, [phase, frame, isOpen, onToggleOpen]);
+    progressRef.current = onProgress;
+    readyRef.current = onReady;
+  }, [phase, frame, isOpen, onToggleOpen, onProgress, onReady]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -187,6 +200,22 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
     scene.add(root);
 
     const scratchColor = new Color();
+    let assetProgress = 0;
+    let processingProgress = 0;
+    let hasReportedReady = false;
+    const reportReady = () => {
+      if (hasReportedReady) {
+        return;
+      }
+      hasReportedReady = true;
+      progressRef.current?.(1);
+      readyRef.current?.();
+    };
+    const reportProgress = () => {
+      const combined = assetProgress * 0.55 + processingProgress * 0.45;
+      progressRef.current?.(MathUtils.clamp(combined, 0, 0.995));
+    };
+    progressRef.current?.(0.01);
     const loader = new GLTFLoader();
     const runtime = {
       left: null as HemisphereRuntime | null,
@@ -278,29 +307,98 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
     domElement.addEventListener("pointerup", endDrag);
     domElement.addEventListener("pointercancel", endDrag);
 
+    const loadStates = new Map<string, { loaded: number; total: number; complete: boolean }>(
+      Object.values(MODEL_URLS).map((url) => [url, { loaded: 0, total: 0, complete: false }]),
+    );
+    const updateAssetProgress = () => {
+      let knownLoaded = 0;
+      let knownTotal = 0;
+      let completeUnknown = 0;
+      let totalUnknown = 0;
+
+      for (const state of loadStates.values()) {
+        if (state.total > 0) {
+          knownLoaded += Math.min(state.loaded, state.total);
+          knownTotal += state.total;
+        } else {
+          totalUnknown += 1;
+          if (state.complete) {
+            completeUnknown += 1;
+          }
+        }
+      }
+
+      const byteProgress = knownTotal > 0 ? knownLoaded / knownTotal : 0;
+      const fallbackProgress =
+        totalUnknown > 0 ? completeUnknown / totalUnknown : 0;
+      assetProgress = Math.max(byteProgress, fallbackProgress);
+      reportProgress();
+    };
+
+    const loadGltfWithProgress = (url: string) =>
+      new Promise<Awaited<ReturnType<GLTFLoader["loadAsync"]>>>((resolve, reject) => {
+        loader.load(
+          url,
+          (gltf) => {
+            const state = loadStates.get(url);
+            if (state) {
+              state.complete = true;
+              if (state.total > 0) {
+                state.loaded = state.total;
+              }
+            }
+            updateAssetProgress();
+            resolve(gltf);
+          },
+          (event) => {
+            const state = loadStates.get(url);
+            if (!state) {
+              return;
+            }
+
+            state.loaded = event.loaded;
+            if (event.total > 0) {
+              state.total = event.total;
+            }
+            updateAssetProgress();
+          },
+          (error) => reject(error),
+        );
+      });
+
     Promise.all([
-      loader.loadAsync(MODEL_URLS.left),
-      loader.loadAsync(MODEL_URLS.right),
-      loader.loadAsync(MODEL_URLS.leftInflated),
-      loader.loadAsync(MODEL_URLS.rightInflated),
+      loadGltfWithProgress(MODEL_URLS.left),
+      loadGltfWithProgress(MODEL_URLS.right),
+      loadGltfWithProgress(MODEL_URLS.leftInflated),
+      loadGltfWithProgress(MODEL_URLS.rightInflated),
     ])
-      .then(([leftPial, rightPial, leftInflated, rightInflated]) => {
+      .then(async ([leftPial, rightPial, leftInflated, rightInflated]) => {
         if (disposed) {
           return;
         }
 
-        runtime.left = createHemisphereRuntime(
+        runtime.left = await createHemisphereRuntime(
           "left",
           leftPial.scene,
           leftInflated.scene,
           LEFT_VERTEX_TO_SAMPLE,
+          (localProgress) => {
+            processingProgress = localProgress * 0.48;
+            reportProgress();
+          },
         );
-        runtime.right = createHemisphereRuntime(
+        runtime.right = await createHemisphereRuntime(
           "right",
           rightPial.scene,
           rightInflated.scene,
           RIGHT_VERTEX_TO_SAMPLE,
+          (localProgress) => {
+            processingProgress = 0.48 + localProgress * 0.48;
+            reportProgress();
+          },
         );
+        processingProgress = 0.98;
+        reportProgress();
 
         presentationGroup.add(runtime.left.group);
         presentationGroup.add(runtime.right.group);
@@ -315,9 +413,16 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
           .multiplyScalar(runtime.left.surfaceArea)
           .addScaledVector(runtime.right.surfaceCentroid, runtime.right.surfaceArea)
           .multiplyScalar(1 / Math.max(runtime.left.surfaceArea + runtime.right.surfaceArea, 1));
-        runtime.fitScale = 0.67 / Math.max(size.x, size.y, 1);
+        runtime.fitScale = 0.9 / Math.max(size.x, size.y, 1);
         root.scale.setScalar(runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current));
         root.position.x = phaseOffsetFor(phaseRef.current);
+        processingProgress = 1;
+        reportProgress();
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            reportReady();
+          });
+        });
       })
       .catch((error) => {
         console.error("Failed to load TRIBE v2 brain assets.", error);
@@ -431,31 +536,37 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
   return <div ref={containerRef} className="absolute inset-0 h-full w-full" />;
 }
 
-function createHemisphereRuntime(
+async function createHemisphereRuntime(
   side: HemisphereId,
   pialScene: Group,
   inflatedScene: Group,
   vertexToSample: Uint16Array,
-): HemisphereRuntime {
+  reportStage: (progress: number) => void,
+): Promise<HemisphereRuntime> {
   const pialMesh = extractPrimaryMesh(pialScene);
   const inflatedMesh = extractPrimaryMesh(inflatedScene);
+  reportStage(0.06);
 
   const shellSourceRaw = LoopSubdivision.modify(
     pialMesh.geometry.clone(),
     SHELL_SUBDIVISIONS,
     SUBDIVISION_PARAMS,
   );
+  reportStage(0.2);
   const shellInflatedSourceRaw = LoopSubdivision.modify(
     inflatedMesh.geometry.clone(),
     SHELL_SUBDIVISIONS,
     SUBDIVISION_PARAMS,
   );
+  reportStage(0.34);
   const shellSource = mergeVertices(shellSourceRaw, 1e-4);
   const shellInflatedSource = mergeVertices(shellInflatedSourceRaw, 1e-4);
   shellSourceRaw.dispose();
   shellInflatedSourceRaw.dispose();
+  reportStage(0.46);
   shellSource.computeVertexNormals();
   shellInflatedSource.computeVertexNormals();
+  reportStage(0.56);
 
   const shellInflatedPositions = Float32Array.from(
     (shellInflatedSource.getAttribute("position").array as ArrayLike<number>),
@@ -466,19 +577,24 @@ function createHemisphereRuntime(
   const shellGeometry = shellSource.clone();
   shellGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
   shellGeometry.computeVertexNormals();
+  reportStage(0.64);
 
   const outlineGeometry = shellSource.clone();
   outlineGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
-  const vertexToSamples = buildNearestVertexSampleLookup(
+  const vertexToSamples = await buildNearestVertexSampleLookup(
     pialMesh.geometry,
     shellGeometry,
     vertexToSample,
+    (mappingProgress) => {
+      reportStage(0.64 + mappingProgress * 0.22);
+    },
   );
   const vertexRegions = buildVertexRegionLookup(vertexToSamples);
   const vertexCount = shellGeometry.getAttribute("position").count;
   const shellColors = new Float32Array(vertexCount * 3);
   const shellColorAttribute = new BufferAttribute(shellColors, 3);
   shellGeometry.setAttribute("color", shellColorAttribute);
+  reportStage(0.9);
 
   const outlineMaterial = new MeshBasicMaterial({
     color: side === "left" ? 0xaab4c0 : 0xaeb7c2,
@@ -520,6 +636,7 @@ function createHemisphereRuntime(
   group.position.copy(pivot);
   group.add(outlineMesh);
   group.add(shellMesh);
+  reportStage(1);
 
   return {
     group,
@@ -668,10 +785,11 @@ function buildVertexRegionLookup(vertexToSample: Uint16Array) {
   return vertexRegions;
 }
 
-function buildNearestVertexSampleLookup(
+async function buildNearestVertexSampleLookup(
   sourceGeometry: BufferGeometry,
   targetGeometry: BufferGeometry,
   sourceVertexToSample: Uint16Array,
+  onProgress?: (progress: number) => void,
 ) {
   const sourcePosition = sourceGeometry.getAttribute("position") as BufferAttribute | undefined;
   const targetPosition = targetGeometry.getAttribute("position") as BufferAttribute | undefined;
@@ -687,6 +805,9 @@ function buildNearestVertexSampleLookup(
   const sourceVector = new Vector3();
   const targetVector = new Vector3();
   const delta = new Vector3();
+  const sourceChunkSize = 3072;
+  const targetChunkSize = 2304;
+  let lastYield = performance.now();
 
   for (let sourceIndex = 0; sourceIndex < sourcePosition.count; sourceIndex += 1) {
     sourceVector.fromBufferAttribute(sourcePosition, sourceIndex);
@@ -697,7 +818,16 @@ function buildNearestVertexSampleLookup(
     } else {
       grid.set(key, [sourceIndex]);
     }
+
+    if (sourceIndex > 0 && sourceIndex % sourceChunkSize === 0) {
+      onProgress?.((sourceIndex / sourcePosition.count) * 0.24);
+      if (performance.now() - lastYield > 40) {
+        lastYield = performance.now();
+        await waitForNextFrame();
+      }
+    }
   }
+  onProgress?.(0.24);
 
   const mapped = new Uint16Array(targetPosition.count);
   for (let targetIndex = 0; targetIndex < targetPosition.count; targetIndex += 1) {
@@ -750,7 +880,17 @@ function buildNearestVertexSampleLookup(
     }
 
     mapped[targetIndex] = sourceVertexToSample[Math.max(nearestIndex, 0)];
+
+    if (targetIndex > 0 && targetIndex % targetChunkSize === 0) {
+      const normalized = targetIndex / targetPosition.count;
+      onProgress?.(0.24 + normalized * 0.76);
+      if (performance.now() - lastYield > 40) {
+        lastYield = performance.now();
+        await waitForNextFrame();
+      }
+    }
   }
+  onProgress?.(1);
 
   return mapped;
 }
@@ -760,6 +900,12 @@ function gridKey(position: Vector3, min: Vector3, cellSize: number) {
   const y = Math.floor((position.y - min.y) / cellSize);
   const z = Math.floor((position.z - min.z) / cellSize);
   return `${x}|${y}|${z}`;
+}
+
+function waitForNextFrame() {
+  return new Promise<void>((resolve) => {
+    window.requestAnimationFrame(() => resolve());
+  });
 }
 
 function computeSurfaceCentroid(geometry: BufferGeometry) {
