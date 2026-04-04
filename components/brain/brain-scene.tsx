@@ -5,6 +5,7 @@ import {
   ACESFilmicToneMapping,
   AmbientLight,
   BackSide,
+  Box3,
   BufferAttribute,
   BufferGeometry,
   Clock,
@@ -24,6 +25,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { LoopSubdivision } from "three-subdivide";
 
@@ -34,6 +36,8 @@ import type { AnalysisPhase } from "@/lib/store";
 type BrainSceneProps = {
   phase: AnalysisPhase;
   frame: FrameEvent | null;
+  isOpen: boolean;
+  onToggleOpen?: () => void;
 };
 
 type HemisphereId = "left" | "right";
@@ -52,6 +56,7 @@ type VertexLookupAsset = {
 
 type HemisphereRuntime = {
   group: Group;
+  basePosition: Vector3;
   outlineMesh: Mesh;
   shellMesh: Mesh;
   overlayMesh: Mesh;
@@ -89,16 +94,21 @@ const PALE = new Color("#fffce9");
 const YELLOW = new Color("#fff45d");
 const ORANGE = new Color("#ff9529");
 const RED = new Color("#ff4d16");
+const ORBIT_RADIUS = 6.35;
 
-export default function BrainScene({ phase, frame }: BrainSceneProps) {
+export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: BrainSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef(phase);
   const frameRef = useRef(frame);
+  const openRef = useRef(isOpen);
+  const toggleOpenRef = useRef(onToggleOpen);
 
   useEffect(() => {
     phaseRef.current = phase;
     frameRef.current = frame;
-  }, [phase, frame]);
+    openRef.current = isOpen;
+    toggleOpenRef.current = onToggleOpen;
+  }, [phase, frame, isOpen, onToggleOpen]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -126,7 +136,21 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
       0.1,
       100,
     );
-    camera.position.set(0, 0.06, 6.35);
+    camera.position.set(0, 0, ORBIT_RADIUS);
+    camera.lookAt(0, 0, 0);
+    camera.up.set(0, 1, 0);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.rotateSpeed = 1;
+    controls.minDistance = ORBIT_RADIUS;
+    controls.maxDistance = ORBIT_RADIUS;
+    controls.minPolarAngle = 0.001;
+    controls.maxPolarAngle = Math.PI - 0.001;
+    controls.target.set(0, 0, 0);
 
     scene.add(new AmbientLight(0xffffff, 1.45));
     scene.add(new HemisphereLight(0xffffff, 0xe5ecf3, 1));
@@ -146,9 +170,11 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
     const root = new Group();
     root.scale.setScalar(0.01);
     root.position.set(0, -0.02, 0);
-    root.rotation.x = 0.06;
-    const spinGroup = new Group();
-    root.add(spinGroup);
+
+    const presentationGroup = new Group();
+    presentationGroup.rotation.x = presentationRotationXFor(phaseRef.current, openRef.current);
+    presentationGroup.rotation.y = presentationRotationYFor();
+    root.add(presentationGroup);
     scene.add(root);
 
     const scratchColor = new Color();
@@ -162,8 +188,18 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
     let rafId = 0;
     let disposed = false;
     const clock = new Clock();
+    const orbitCenterLocal = new Vector3();
+    const orbitTarget = new Vector3();
     const size = new Vector3();
-    const center = new Vector3();
+    const drag = {
+      active: false,
+      dragged: false,
+      pointerId: -1,
+      startX: 0,
+      startY: 0,
+    };
+
+    let hasInteracted = false;
 
     const onResize = () => {
       const width = container.clientWidth;
@@ -175,6 +211,59 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
 
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(container);
+
+    const domElement = renderer.domElement;
+    domElement.style.pointerEvents = "auto";
+    domElement.style.cursor = "grab";
+
+    const beginDrag = (event: PointerEvent) => {
+      if (event.button !== 0) {
+        return;
+      }
+
+      drag.active = true;
+      drag.dragged = false;
+      drag.pointerId = event.pointerId;
+      drag.startX = event.clientX;
+      drag.startY = event.clientY;
+
+      domElement.style.cursor = "grabbing";
+    };
+
+    const updateDrag = (event: PointerEvent) => {
+      if (!drag.active || event.pointerId !== drag.pointerId) {
+        return;
+      }
+
+      const deltaX = event.clientX - drag.startX;
+      const deltaY = event.clientY - drag.startY;
+
+      if (Math.abs(deltaX) > 6 || Math.abs(deltaY) > 6) {
+        drag.dragged = true;
+        hasInteracted = true;
+      }
+    };
+
+    const endDrag = (event: PointerEvent) => {
+      if (!drag.active || event.pointerId !== drag.pointerId) {
+        return;
+      }
+
+      const shouldToggle = !drag.dragged;
+
+      drag.active = false;
+      drag.pointerId = -1;
+      domElement.style.cursor = "grab";
+
+      if (shouldToggle) {
+        toggleOpenRef.current?.();
+      }
+    };
+
+    domElement.addEventListener("pointerdown", beginDrag);
+    domElement.addEventListener("pointermove", updateDrag);
+    domElement.addEventListener("pointerup", endDrag);
+    domElement.addEventListener("pointercancel", endDrag);
 
     Promise.all([
       loader.loadAsync(MODEL_URLS.left),
@@ -200,16 +289,21 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
           RIGHT_VERTEX_TO_SAMPLE,
         );
 
-        spinGroup.add(runtime.left.group);
-        spinGroup.add(runtime.right.group);
+        presentationGroup.add(runtime.left.group);
+        presentationGroup.add(runtime.right.group);
 
-        const leftBox = getMeshBounds(runtime.left.shellMesh, size, center);
-        const rightBox = getMeshBounds(runtime.right.shellMesh, new Vector3(), new Vector3());
-        const width = leftBox.width + rightBox.width;
-        const height = Math.max(leftBox.height, rightBox.height);
-        runtime.fitScale = 2.95 / Math.max(width, height, 1);
-        root.scale.setScalar(runtime.fitScale * phaseScaleFor(phaseRef.current));
-        root.position.x = phaseRef.current === "complete" ? -1.72 : 0;
+        presentationGroup.updateMatrixWorld(true);
+        const fitBounds = new Box3();
+        fitBounds.expandByObject(runtime.left.group);
+        fitBounds.expandByObject(runtime.right.group);
+        fitBounds.getSize(size);
+        orbitCenterLocal
+          .copy(runtime.left.basePosition)
+          .add(runtime.right.basePosition)
+          .multiplyScalar(0.5);
+        runtime.fitScale = 0.69 / Math.max(size.x, size.y, 1);
+        root.scale.setScalar(runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current));
+        root.position.x = phaseOffsetFor(phaseRef.current, openRef.current);
       })
       .catch((error) => {
         console.error("Failed to load TRIBE v2 brain assets.", error);
@@ -221,11 +315,15 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
       const elapsed = clock.getElapsedTime();
       const currentPhase = phaseRef.current;
       const currentFrame = frameRef.current;
-      const phaseScale = phaseScaleFor(currentPhase);
+      const open = openRef.current;
+      const phaseScale = phaseScaleFor(currentPhase, open);
+      const targetX = phaseOffsetFor(currentPhase, open);
+      const presentationRotationX = presentationRotationXFor(currentPhase, open);
+      const presentationRotationY = presentationRotationYFor();
 
       root.position.x = MathUtils.lerp(
         root.position.x,
-        currentPhase === "complete" ? -1.72 : 0,
+        targetX,
         0.05,
       );
       root.position.y = MathUtils.lerp(
@@ -240,23 +338,32 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
           0.06,
         ),
       );
-      root.rotation.z = MathUtils.lerp(
-        root.rotation.z,
-        Math.sin(elapsed * 0.16) * 0.018,
-        0.04,
+      presentationGroup.rotation.x = MathUtils.lerp(
+        presentationGroup.rotation.x,
+        presentationRotationX,
+        0.08,
       );
-      root.rotation.x = MathUtils.lerp(
-        root.rotation.x,
-        currentPhase === "streaming" ? 0.08 : 0.06,
-        0.05,
+      presentationGroup.rotation.y = MathUtils.lerp(
+        presentationGroup.rotation.y,
+        presentationRotationY,
+        0.08,
       );
-      spinGroup.rotation.y += currentPhase === "streaming" ? 0.0044 : 0.0019;
+      presentationGroup.rotation.z = MathUtils.lerp(presentationGroup.rotation.z, 0, 0.08);
+
+      orbitTarget.copy(orbitCenterLocal);
+      presentationGroup.updateWorldMatrix(true, false);
+      presentationGroup.localToWorld(orbitTarget);
+      controls.target.lerp(orbitTarget, 0.12);
+      controls.autoRotate = !hasInteracted;
+      controls.autoRotateSpeed = currentPhase === "streaming" ? 1.1 : 0.55;
+      controls.update();
 
       if (runtime.left) {
         updateHemisphere(
           runtime.left,
           "left",
           currentPhase,
+          open,
           currentFrame?.activity_lh ?? null,
           elapsed,
           scratchColor,
@@ -267,6 +374,7 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
           runtime.right,
           "right",
           currentPhase,
+          open,
           currentFrame?.activity_rh ?? null,
           elapsed,
           scratchColor,
@@ -283,6 +391,11 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
       disposed = true;
       resizeObserver.disconnect();
       window.cancelAnimationFrame(rafId);
+      domElement.removeEventListener("pointerdown", beginDrag);
+      domElement.removeEventListener("pointermove", updateDrag);
+      domElement.removeEventListener("pointerup", endDrag);
+      domElement.removeEventListener("pointercancel", endDrag);
+      controls.dispose();
       renderer.dispose();
       container.removeChild(renderer.domElement);
       disposeHemisphere(runtime.left);
@@ -290,7 +403,7 @@ export default function BrainScene({ phase, frame }: BrainSceneProps) {
     };
   }, []);
 
-  return <div ref={containerRef} className="pointer-events-none absolute inset-0 h-full w-full" />;
+  return <div ref={containerRef} className="absolute inset-0 h-full w-full" />;
 }
 
 function createHemisphereRuntime(
@@ -378,13 +491,22 @@ function createHemisphereRuntime(
   overlayMesh.morphTargetInfluences = [0];
   overlayMesh.scale.setScalar(1.002);
 
+  shellGeometry.computeBoundingBox();
+  const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
+
+  outlineMesh.position.copy(pivot).multiplyScalar(-1);
+  shellMesh.position.copy(pivot).multiplyScalar(-1);
+  overlayMesh.position.copy(pivot).multiplyScalar(-1);
+
   const group = new Group();
+  group.position.copy(pivot);
   group.add(outlineMesh);
   group.add(shellMesh);
   group.add(overlayMesh);
 
   return {
     group,
+    basePosition: pivot.clone(),
     outlineMesh,
     shellMesh,
     overlayMesh,
@@ -399,6 +521,7 @@ function updateHemisphere(
   runtime: HemisphereRuntime,
   side: HemisphereId,
   phase: AnalysisPhase,
+  isOpen: boolean,
   activations: number[] | null,
   elapsed: number,
   scratchColor: Color,
@@ -409,8 +532,23 @@ function updateHemisphere(
   const overlayColorAttribute = runtime.overlayMesh.geometry.getAttribute("color") as BufferAttribute;
 
   const morphTarget = getMorphTarget(phase);
-  const spread = getHemisphereSpread(side, phase);
-  runtime.group.position.x = MathUtils.lerp(runtime.group.position.x, spread, 0.08);
+  const spreadFactor = getHemisphereSpread(phase, isOpen);
+  const depth = getHemisphereDepth(side, phase, isOpen);
+  const direction = side === "left" ? -1 : 1;
+  const fanRotation = isOpen ? direction * 1.55 : 0;
+  runtime.group.position.x = MathUtils.lerp(
+    runtime.group.position.x,
+    runtime.basePosition.x * (1 + spreadFactor),
+    0.08,
+  );
+  runtime.group.position.y = MathUtils.lerp(runtime.group.position.y, runtime.basePosition.y, 0.08);
+  runtime.group.position.z = MathUtils.lerp(
+    runtime.group.position.z,
+    runtime.basePosition.z + depth,
+    0.08,
+  );
+  runtime.group.rotation.y = MathUtils.lerp(runtime.group.rotation.y, fanRotation, 0.08);
+  runtime.group.rotation.z = MathUtils.lerp(runtime.group.rotation.z, 0, 0.08);
 
   const outlineInfluence = runtime.outlineMesh.morphTargetInfluences;
   if (outlineInfluence) {
@@ -566,32 +704,80 @@ function getMorphTarget(phase: AnalysisPhase) {
   return 0;
 }
 
-function getHemisphereSpread(side: HemisphereId, phase: AnalysisPhase) {
-  const direction = side === "left" ? -1 : 1;
-  const spread =
-    phase === "streaming" ? 0.12 : phase === "complete" ? 0.08 : phase === "preparing" ? 0.03 : 0;
-  return direction * spread;
+function getHemisphereSpread(phase: AnalysisPhase, isOpen: boolean) {
+  const baseSpread =
+    phase === "streaming" ? 0.02 : phase === "complete" ? 0.01 : phase === "preparing" ? 0.005 : 0;
+  const interactiveSpread = isOpen
+    ? phase === "complete"
+      ? 0.95
+      : phase === "streaming"
+        ? 1.05
+        : 0.72
+    : 0;
+
+  return baseSpread + interactiveSpread;
 }
 
-function phaseScaleFor(phase: AnalysisPhase) {
+function getHemisphereDepth(side: HemisphereId, phase: AnalysisPhase, isOpen: boolean) {
+  if (!isOpen) {
+    return 0;
+  }
+
+  return 0;
+}
+
+function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean) {
   if (phase === "complete") {
-    return 0.8;
+    return isOpen ? 0.68 : 0.96;
   }
   if (phase === "streaming") {
-    return 1.02;
+    return isOpen ? 0.74 : 1.02;
   }
-  return 1.16;
+  return 1.14;
 }
 
-function getMeshBounds(mesh: Mesh, sizeTarget: Vector3, centerTarget: Vector3) {
-  mesh.geometry.computeBoundingBox();
-  const box = mesh.geometry.boundingBox;
-  if (!box) {
-    return { width: 1, height: 1 };
+function phaseOffsetFor(phase: AnalysisPhase, isOpen: boolean) {
+  if (phase === "complete") {
+    return isOpen ? -0.92 : -0.94;
   }
-  box.getSize(sizeTarget);
-  box.getCenter(centerTarget);
-  return { width: sizeTarget.x, height: sizeTarget.y };
+  if (phase === "error") {
+    return -0.84;
+  }
+  return 0;
+}
+
+function presentationRotationXFor(phase: AnalysisPhase, isOpen: boolean) {
+  if (isOpen) {
+    if (phase === "streaming") {
+      return 0.08;
+    }
+    if (phase === "complete") {
+      return 0.01;
+    }
+    if (phase === "error") {
+      return 0.03;
+    }
+    return 0.06;
+  }
+
+  return flatRotationFor(phase);
+}
+
+function presentationRotationYFor() {
+  return 0;
+}
+
+function flatRotationFor(phase: AnalysisPhase) {
+  if (phase === "streaming") {
+    return -1.56;
+  }
+  if (phase === "complete") {
+    return -1.53;
+  }
+  if (phase === "error") {
+    return -1.53;
+  }
+  return -1.54;
 }
 
 function disposeHemisphere(runtime: HemisphereRuntime | null) {
