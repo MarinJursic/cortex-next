@@ -13,6 +13,7 @@ import { useCortexStore } from "@/lib/store";
 export function CortexApp() {
   const [isPending, startTransition] = useTransition();
   const [brainOpen, setBrainOpen] = useState(false);
+  const [viewportWidth, setViewportWidth] = useState<number | null>(null);
   const disconnectRef = useRef<(() => void) | null>(null);
 
   const phase = useCortexStore((state) => state.phase);
@@ -29,6 +30,7 @@ export function CortexApp() {
   const showPanel = phase === "complete" || phase === "error";
   const showIdleChrome = phase === "idle";
   const showSplitSwitch = phase !== "idle";
+  const splitControlCenterX = viewportWidth ? getSceneViewportWidth(viewportWidth, phase) / 2 : null;
   const busy =
     phase === "connecting" ||
     phase === "preparing" ||
@@ -36,7 +38,12 @@ export function CortexApp() {
     isPending;
 
   useEffect(() => {
+    const syncViewportWidth = () => setViewportWidth(window.innerWidth);
+    syncViewportWidth();
+    window.addEventListener("resize", syncViewportWidth);
+
     return () => {
+      window.removeEventListener("resize", syncViewportWidth);
       disconnectRef.current?.();
     };
   }, []);
@@ -133,6 +140,7 @@ export function CortexApp() {
         visible={showSplitSwitch}
         checked={brainOpen}
         onChange={setBrainOpen}
+        centerX={splitControlCenterX}
       />
 
       <AnimatePresence initial={false}>
@@ -156,4 +164,18 @@ export function CortexApp() {
       </AnimatePresence>
     </div>
   );
+}
+
+function getSceneViewportWidth(containerWidth: number, phase: string) {
+  if (phase !== "complete" && phase !== "error") {
+    return containerWidth;
+  }
+
+  if (containerWidth < 1100) {
+    return containerWidth;
+  }
+
+  const panelWidth = Math.min(containerWidth * 0.92, 430);
+  const panelRightOffset = containerWidth >= 640 ? 32 : 24;
+  return Math.max(containerWidth - (panelWidth + panelRightOffset), containerWidth * 0.5);
 }

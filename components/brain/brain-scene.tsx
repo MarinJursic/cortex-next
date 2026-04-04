@@ -57,6 +57,8 @@ type VertexLookupAsset = {
 type HemisphereRuntime = {
   group: Group;
   basePosition: Vector3;
+  surfaceCentroid: Vector3;
+  surfaceArea: number;
   outlineMesh: Mesh;
   shellMesh: Mesh;
   overlayMesh: Mesh;
@@ -204,9 +206,13 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
     const onResize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
-      camera.aspect = width / Math.max(height, 1);
+      const viewportWidth = getSceneViewportWidth(width, phaseRef.current);
+      camera.aspect = viewportWidth / Math.max(height, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
+      renderer.setViewport(0, 0, viewportWidth, height);
+      renderer.setScissor(0, 0, viewportWidth, height);
+      renderer.setScissorTest(viewportWidth < width);
     };
 
     const resizeObserver = new ResizeObserver(onResize);
@@ -298,12 +304,13 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
         fitBounds.expandByObject(runtime.right.group);
         fitBounds.getSize(size);
         orbitCenterLocal
-          .copy(runtime.left.basePosition)
-          .add(runtime.right.basePosition)
-          .multiplyScalar(0.5);
-        runtime.fitScale = 0.69 / Math.max(size.x, size.y, 1);
+          .copy(runtime.left.surfaceCentroid)
+          .multiplyScalar(runtime.left.surfaceArea)
+          .addScaledVector(runtime.right.surfaceCentroid, runtime.right.surfaceArea)
+          .multiplyScalar(1 / Math.max(runtime.left.surfaceArea + runtime.right.surfaceArea, 1));
+        runtime.fitScale = 0.67 / Math.max(size.x, size.y, 1);
         root.scale.setScalar(runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current));
-        root.position.x = phaseOffsetFor(phaseRef.current, openRef.current);
+        root.position.x = phaseOffsetFor(phaseRef.current);
       })
       .catch((error) => {
         console.error("Failed to load TRIBE v2 brain assets.", error);
@@ -317,9 +324,20 @@ export default function BrainScene({ phase, frame, isOpen, onToggleOpen }: Brain
       const currentFrame = frameRef.current;
       const open = openRef.current;
       const phaseScale = phaseScaleFor(currentPhase, open);
-      const targetX = phaseOffsetFor(currentPhase, open);
+      const targetX = phaseOffsetFor(currentPhase);
       const presentationRotationX = presentationRotationXFor(currentPhase, open);
       const presentationRotationY = presentationRotationYFor();
+      const viewportWidth = getSceneViewportWidth(container.clientWidth, currentPhase);
+      const viewportHeight = container.clientHeight;
+
+      const nextAspect = viewportWidth / Math.max(viewportHeight, 1);
+      if (Math.abs(camera.aspect - nextAspect) > 0.0001) {
+        camera.aspect = nextAspect;
+        camera.updateProjectionMatrix();
+      }
+      renderer.setViewport(0, 0, viewportWidth, viewportHeight);
+      renderer.setScissor(0, 0, viewportWidth, viewportHeight);
+      renderer.setScissorTest(viewportWidth < container.clientWidth);
 
       root.position.x = MathUtils.lerp(
         root.position.x,
@@ -493,6 +511,7 @@ function createHemisphereRuntime(
 
   shellGeometry.computeBoundingBox();
   const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
+  const surfaceMetrics = computeSurfaceCentroid(shellGeometry);
 
   outlineMesh.position.copy(pivot).multiplyScalar(-1);
   shellMesh.position.copy(pivot).multiplyScalar(-1);
@@ -507,6 +526,8 @@ function createHemisphereRuntime(
   return {
     group,
     basePosition: pivot.clone(),
+    surfaceCentroid: surfaceMetrics.centroid,
+    surfaceArea: surfaceMetrics.area,
     outlineMesh,
     shellMesh,
     overlayMesh,
@@ -688,6 +709,55 @@ function buildFaceLookups(geometry: BufferGeometry, vertexToSample: Uint16Array)
   return { faceToSamples, faceRegions, faceCount };
 }
 
+function computeSurfaceCentroid(geometry: BufferGeometry) {
+  const position = geometry.getAttribute("position");
+  const index = geometry.getIndex();
+  const centroid = new Vector3();
+  const weightedCentroid = new Vector3();
+  const vertexA = new Vector3();
+  const vertexB = new Vector3();
+  const vertexC = new Vector3();
+  const edgeAB = new Vector3();
+  const edgeAC = new Vector3();
+  const cross = new Vector3();
+  let totalArea = 0;
+
+  if (!position) {
+    return { centroid, area: totalArea };
+  }
+
+  const faceCount = index ? index.count / 3 : position.count / 3;
+  for (let faceIndex = 0; faceIndex < faceCount; faceIndex += 1) {
+    const lookupBase = faceIndex * 3;
+    const vertexIndexA = index ? index.getX(lookupBase) : lookupBase;
+    const vertexIndexB = index ? index.getX(lookupBase + 1) : lookupBase + 1;
+    const vertexIndexC = index ? index.getX(lookupBase + 2) : lookupBase + 2;
+
+    vertexA.fromBufferAttribute(position, vertexIndexA);
+    vertexB.fromBufferAttribute(position, vertexIndexB);
+    vertexC.fromBufferAttribute(position, vertexIndexC);
+
+    edgeAB.subVectors(vertexB, vertexA);
+    edgeAC.subVectors(vertexC, vertexA);
+    cross.crossVectors(edgeAB, edgeAC);
+    const triangleArea = cross.length() * 0.5;
+
+    if (triangleArea <= 0) {
+      continue;
+    }
+
+    centroid.copy(vertexA).add(vertexB).add(vertexC).multiplyScalar(1 / 3);
+    weightedCentroid.addScaledVector(centroid, triangleArea);
+    totalArea += triangleArea;
+  }
+
+  if (totalArea > 0) {
+    weightedCentroid.multiplyScalar(1 / totalArea);
+  }
+
+  return { centroid: weightedCentroid, area: totalArea };
+}
+
 function getMorphTarget(phase: AnalysisPhase) {
   if (phase === "streaming") {
     return 0.62;
@@ -736,14 +806,28 @@ function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean) {
   return 1.14;
 }
 
-function phaseOffsetFor(phase: AnalysisPhase, isOpen: boolean) {
+function phaseOffsetFor(phase: AnalysisPhase) {
   if (phase === "complete") {
-    return isOpen ? -0.92 : -0.94;
+    return 0;
   }
   if (phase === "error") {
-    return -0.84;
+    return 0;
   }
   return 0;
+}
+
+function getSceneViewportWidth(containerWidth: number, phase: AnalysisPhase) {
+  if (phase !== "complete" && phase !== "error") {
+    return containerWidth;
+  }
+
+  if (containerWidth < 1100) {
+    return containerWidth;
+  }
+
+  const panelWidth = Math.min(containerWidth * 0.92, 430);
+  const panelRightOffset = containerWidth >= 640 ? 32 : 24;
+  return Math.max(containerWidth - (panelWidth + panelRightOffset), containerWidth * 0.5);
 }
 
 function presentationRotationXFor(phase: AnalysisPhase, isOpen: boolean) {
