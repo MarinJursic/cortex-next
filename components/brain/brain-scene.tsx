@@ -10,37 +10,55 @@ import {
   BufferGeometry,
   Clock,
   Color,
+  DynamicDrawUsage,
   DirectionalLight,
   DoubleSide,
+  FrontSide,
   Group,
   HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
   Material,
   MathUtils,
   Mesh,
   MeshBasicMaterial,
-  MeshPhysicalMaterial,
+  MeshStandardMaterial,
   PerspectiveCamera,
+  Raycaster,
   Scene,
   SRGBColorSpace,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
+import type { Intersection } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LoopSubdivision } from "three-subdivide";
 
+import hoverGuideJson from "@/data/fsaverage5-hcp-hover.json";
 import lookupJson from "@/data/fsaverage5-vertex-lookup.json";
-import type { FrameEvent } from "@/lib/schemas";
+import type { BrainHoverInfo, BrainRegionCallout } from "@/lib/brain-inspection";
+import {
+  describeActivationLevel,
+  findParcelIdForTopRegion,
+  getParcelCopy,
+} from "@/lib/brain-inspection";
+import type { BrainGuide, FrameEvent, TopRegion } from "@/lib/schemas";
 import type { AnalysisPhase } from "@/lib/store";
 
 type BrainSceneProps = {
   phase: AnalysisPhase;
   frame: FrameEvent | null;
   isOpen: boolean;
-  onToggleOpen?: () => void;
+  panelVisible: boolean;
+  inspectEnabled: boolean;
   onProgress?: (progress: number) => void;
   onReady?: () => void;
+  onHoverChange?: (hover: BrainHoverInfo | null) => void;
+  calloutRegions?: TopRegion[];
+  onCalloutsChange?: (callouts: BrainRegionCallout[]) => void;
 };
 
 type HemisphereId = "left" | "right";
@@ -64,14 +82,38 @@ type HemisphereRuntime = {
   surfaceArea: number;
   outlineMesh: Mesh;
   shellMesh: Mesh;
+  innerMesh: Mesh;
+  pickMesh: Mesh | null;
+  boundaryMesh: LineSegments | null;
   shellColorAttribute: BufferAttribute;
-  shellColors: Float32Array;
+  shellColors: Uint8Array;
+  sourceVertexLookup: Uint16Array;
   vertexToSamples: Uint16Array;
+  sourceVertexToParcelIds: Uint16Array | null;
+  vertexToParcelIds: Uint16Array;
+  parcelVertexIndices: Map<number, Uint32Array>;
+  parcelCentroids: Map<number, Vector3>;
   vertexRegions: Uint8Array;
+  activationState: Float32Array;
+  activationPeak: number;
+  vertexBands: Float32Array;
+  vertexCrowns: Float32Array;
+  vertexDepths: Float32Array;
   vertexCount: number;
 };
 
+type HoveredParcel = {
+  side: HemisphereId;
+  parcelId: number;
+};
+
+type HoverResolution = {
+  info: BrainHoverInfo;
+  hoveredParcel: HoveredParcel;
+};
+
 const vertexLookup = lookupJson as VertexLookupAsset;
+const hoverGuide = hoverGuideJson as BrainGuide;
 
 const MODEL_URLS = {
   left: "/tribev2-assets/brain-left-hemisphere-1b9f386f.glb",
@@ -101,31 +143,56 @@ const YELLOW = new Color("#fff45d");
 const ORANGE = new Color("#ff9529");
 const RED = new Color("#ff4d16");
 const ORBIT_RADIUS = 6.35;
+const HOVER_COMMIT_DELAY_S = 0.075;
+const HOVER_CLEAR_DELAY_S = 0.14;
 
 export default function BrainScene({
   phase,
   frame,
   isOpen,
-  onToggleOpen,
+  panelVisible,
+  inspectEnabled,
   onProgress,
   onReady,
+  onHoverChange,
+  calloutRegions,
+  onCalloutsChange,
 }: BrainSceneProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const phaseRef = useRef(phase);
   const frameRef = useRef(frame);
   const openRef = useRef(isOpen);
-  const toggleOpenRef = useRef(onToggleOpen);
+  const panelVisibleRef = useRef(panelVisible);
+  const inspectEnabledRef = useRef(inspectEnabled);
   const progressRef = useRef(onProgress);
   const readyRef = useRef(onReady);
+  const hoverChangeRef = useRef(onHoverChange);
+  const calloutRegionsRef = useRef(calloutRegions);
+  const calloutsChangeRef = useRef(onCalloutsChange);
 
   useEffect(() => {
     phaseRef.current = phase;
     frameRef.current = frame;
     openRef.current = isOpen;
-    toggleOpenRef.current = onToggleOpen;
+    panelVisibleRef.current = panelVisible;
+    inspectEnabledRef.current = inspectEnabled;
     progressRef.current = onProgress;
     readyRef.current = onReady;
-  }, [phase, frame, isOpen, onToggleOpen, onProgress, onReady]);
+    hoverChangeRef.current = onHoverChange;
+    calloutRegionsRef.current = calloutRegions;
+    calloutsChangeRef.current = onCalloutsChange;
+  }, [
+    phase,
+    frame,
+    isOpen,
+    panelVisible,
+    inspectEnabled,
+    onProgress,
+    onReady,
+    onHoverChange,
+    calloutRegions,
+    onCalloutsChange,
+  ]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -138,7 +205,7 @@ export default function BrainScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.15));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -217,6 +284,9 @@ export default function BrainScene({
     };
     progressRef.current?.(0.01);
     const loader = new GLTFLoader();
+    const raycaster = new Raycaster();
+    const pointerNdc = new Vector2(2, 2);
+    const guideData: BrainGuide = hoverGuide;
     const runtime = {
       left: null as HemisphereRuntime | null,
       right: null as HemisphereRuntime | null,
@@ -236,19 +306,41 @@ export default function BrainScene({
       startX: 0,
       startY: 0,
     };
+    const pointer = {
+      active: false,
+      clientX: 0,
+      clientY: 0,
+    };
+    let hoveredParcel: HoveredParcel | null = null;
+    let pendingHover: HoverResolution | null = null;
+    let pendingHoverSignature = "";
+    let pendingHoverSince = 0;
+    let lastHoverHitAt = -Infinity;
 
     let hasInteracted = false;
+    let trackedPhase = phaseRef.current;
+    let phaseEnteredAt = 0;
+    let lastHoverSignature = "";
+    let hoverDirty = false;
+    let lastColorUpdateAt = -Infinity;
+    let lastColorPhase = phaseRef.current;
+    let lastColorFrameIndex = -1;
+    let lastColorHoverKey = "";
+    let lastCalloutSignature = "";
+    let lastCalloutRegionSignature = "";
+    let calloutsDirty = true;
 
     const onResize = () => {
       const width = container.clientWidth;
       const height = container.clientHeight;
-      const viewportWidth = getSceneViewportWidth(width, phaseRef.current);
+      const viewportWidth = getSceneViewportWidth(width, panelVisibleRef.current);
       camera.aspect = viewportWidth / Math.max(height, 1);
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
       renderer.setViewport(0, 0, viewportWidth, height);
       renderer.setScissor(0, 0, viewportWidth, height);
       renderer.setScissorTest(viewportWidth < width);
+      calloutsDirty = true;
     };
 
     const resizeObserver = new ResizeObserver(onResize);
@@ -258,10 +350,48 @@ export default function BrainScene({
     domElement.style.pointerEvents = "auto";
     domElement.style.cursor = "grab";
 
+    const clearHover = () => {
+      pointer.active = false;
+      pointerNdc.set(2, 2);
+      hoveredParcel = null;
+      pendingHover = null;
+      pendingHoverSignature = "";
+      hoverDirty = false;
+      if (lastHoverSignature) {
+        lastHoverSignature = "";
+        hoverChangeRef.current?.(null);
+      }
+    };
+
+    const updatePointer = (event: PointerEvent) => {
+      if (event.buttons !== 0 || !inspectEnabledRef.current) {
+        pointer.active = false;
+        hoverDirty = false;
+        return;
+      }
+      const rect = domElement.getBoundingClientRect();
+      const localX = event.clientX - rect.left;
+      const localY = event.clientY - rect.top;
+      const viewportWidth = getSceneViewportWidth(rect.width, panelVisibleRef.current);
+      if (localX < 0 || localY < 0 || localY > rect.height || localX > viewportWidth) {
+        clearHover();
+        return;
+      }
+
+      pointer.active = true;
+      pointer.clientX = event.clientX;
+      pointer.clientY = event.clientY;
+      pointerNdc.x = (localX / viewportWidth) * 2 - 1;
+      pointerNdc.y = -(localY / rect.height) * 2 + 1;
+      hoverDirty = true;
+    };
+
     const beginDrag = (event: PointerEvent) => {
       if (event.button !== 0) {
         return;
       }
+
+      clearHover();
 
       drag.active = true;
       drag.dragged = false;
@@ -270,9 +400,16 @@ export default function BrainScene({
       drag.startY = event.clientY;
 
       domElement.style.cursor = "grabbing";
+      if (panelVisibleRef.current) {
+        lastCalloutSignature = "";
+        calloutsDirty = true;
+        calloutsChangeRef.current?.([]);
+      }
     };
 
     const updateDrag = (event: PointerEvent) => {
+      updatePointer(event);
+
       if (!drag.active || event.pointerId !== drag.pointerId) {
         return;
       }
@@ -291,14 +428,12 @@ export default function BrainScene({
         return;
       }
 
-      const shouldToggle = !drag.dragged;
-
       drag.active = false;
       drag.pointerId = -1;
-      domElement.style.cursor = "grab";
-
-      if (shouldToggle) {
-        toggleOpenRef.current?.();
+      domElement.style.cursor = pointer.active ? "pointer" : "grab";
+      hoverDirty = pointer.active;
+      if (panelVisibleRef.current) {
+        calloutsDirty = true;
       }
     };
 
@@ -306,6 +441,7 @@ export default function BrainScene({
     domElement.addEventListener("pointermove", updateDrag);
     domElement.addEventListener("pointerup", endDrag);
     domElement.addEventListener("pointercancel", endDrag);
+    domElement.addEventListener("pointerleave", clearHover);
 
     const loadStates = new Map<string, { loaded: number; total: number; complete: boolean }>(
       Object.values(MODEL_URLS).map((url) => [url, { loaded: 0, total: 0, complete: false }]),
@@ -376,12 +512,15 @@ export default function BrainScene({
         if (disposed) {
           return;
         }
+        const leftVertexToParcelId = Uint16Array.from(guideData.left.vertexToParcelId);
+        const rightVertexToParcelId = Uint16Array.from(guideData.right.vertexToParcelId);
 
         runtime.left = await createHemisphereRuntime(
           "left",
           leftPial.scene,
           leftInflated.scene,
           LEFT_VERTEX_TO_SAMPLE,
+          leftVertexToParcelId,
           (localProgress) => {
             processingProgress = localProgress * 0.48;
             reportProgress();
@@ -392,6 +531,7 @@ export default function BrainScene({
           rightPial.scene,
           rightInflated.scene,
           RIGHT_VERTEX_TO_SAMPLE,
+          rightVertexToParcelId,
           (localProgress) => {
             processingProgress = 0.48 + localProgress * 0.48;
             reportProgress();
@@ -413,9 +553,11 @@ export default function BrainScene({
           .multiplyScalar(runtime.left.surfaceArea)
           .addScaledVector(runtime.right.surfaceCentroid, runtime.right.surfaceArea)
           .multiplyScalar(1 / Math.max(runtime.left.surfaceArea + runtime.right.surfaceArea, 1));
-        runtime.fitScale = 0.9 / Math.max(size.x, size.y, 1);
-        root.scale.setScalar(runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current));
-        root.position.x = phaseOffsetFor(phaseRef.current);
+        runtime.fitScale = 0.8 / Math.max(size.x, size.y, 1);
+        root.scale.setScalar(
+          runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current, panelVisibleRef.current),
+        );
+        root.position.x = phaseOffsetFor(phaseRef.current, panelVisibleRef.current);
         processingProgress = 1;
         reportProgress();
         window.requestAnimationFrame(() => {
@@ -435,11 +577,33 @@ export default function BrainScene({
       const currentPhase = phaseRef.current;
       const currentFrame = frameRef.current;
       const open = openRef.current;
-      const phaseScale = phaseScaleFor(currentPhase, open);
-      const targetX = phaseOffsetFor(currentPhase);
+      const inspectionEnabled = inspectEnabledRef.current;
+      const resolvedRegionLookup = buildResolvedRegionLookup(calloutRegionsRef.current ?? [], guideData);
+      const activeCalloutRegions =
+        panelVisibleRef.current && inspectionEnabled && currentPhase === "complete"
+          ? calloutRegionsRef.current ?? []
+          : [];
+      const featuredParcels = buildFeaturedParcelLookup(activeCalloutRegions, guideData);
+      if (currentPhase !== trackedPhase) {
+        trackedPhase = currentPhase;
+        phaseEnteredAt = elapsed;
+        calloutsDirty = true;
+        if (currentPhase === "complete") {
+          if (runtime.left) {
+            dimActivationState(runtime.left, 0.22);
+          }
+          if (runtime.right) {
+            dimActivationState(runtime.right, 0.22);
+          }
+        }
+      }
+      const phaseAge = elapsed - phaseEnteredAt;
+      const panelVisible = panelVisibleRef.current;
+      const phaseScale = phaseScaleFor(currentPhase, open, panelVisible);
+      const targetX = phaseOffsetFor(currentPhase, panelVisible);
       const presentationRotationX = presentationRotationXFor(currentPhase, open);
       const presentationRotationY = presentationRotationYFor();
-      const viewportWidth = getSceneViewportWidth(container.clientWidth, currentPhase);
+      const viewportWidth = getSceneViewportWidth(container.clientWidth, panelVisible);
       const viewportHeight = container.clientHeight;
 
       const nextAspect = viewportWidth / Math.max(viewportHeight, 1);
@@ -458,7 +622,8 @@ export default function BrainScene({
       );
       root.position.y = MathUtils.lerp(
         root.position.y,
-        (currentPhase === "complete" ? 0.02 : 0) + Math.sin(elapsed * 0.55) * 0.035,
+        (currentPhase === "complete" ? 0.02 : 0) +
+          (currentPhase === "complete" && panelVisible ? 0 : Math.sin(elapsed * 0.55) * 0.035),
         0.04,
       );
       root.scale.setScalar(
@@ -484,31 +649,149 @@ export default function BrainScene({
       presentationGroup.updateWorldMatrix(true, false);
       presentationGroup.localToWorld(orbitTarget);
       controls.target.lerp(orbitTarget, 0.12);
-      controls.autoRotate = !hasInteracted;
+      controls.autoRotate =
+        !hasInteracted &&
+        !panelVisible &&
+        !activeCalloutRegions.length &&
+        !pointer.active &&
+        !hoveredParcel;
       controls.autoRotateSpeed = currentPhase === "streaming" ? 1.1 : 0.55;
       controls.update();
 
-      if (runtime.left) {
-        updateHemisphere(
-          runtime.left,
-          "left",
-          currentPhase,
-          open,
-          currentFrame?.activity_lh ?? null,
-          elapsed,
-          scratchColor,
-        );
+      if (
+        inspectionEnabled &&
+        pointer.active &&
+        !drag.active &&
+        (runtime.left || runtime.right) &&
+        hoverDirty
+      ) {
+        const hover = resolveBrainHover({
+          raycaster,
+          pointerNdc,
+          camera,
+          guideData,
+          resolvedRegionLookup,
+          left: runtime.left,
+          right: runtime.right,
+          pointerClientX: pointer.clientX,
+          pointerClientY: pointer.clientY,
+          previousHover: hoveredParcel,
+        });
+
+        if (hover) {
+          const signature = `${hover.info.hemisphere}|${hover.hoveredParcel.parcelId}`;
+          lastHoverHitAt = elapsed;
+          domElement.style.cursor = drag.active ? "grabbing" : "pointer";
+          if (signature === lastHoverSignature) {
+            hoveredParcel = hover.hoveredParcel;
+            hoverChangeRef.current?.(hover.info);
+          } else if (signature !== pendingHoverSignature) {
+            pendingHover = hover;
+            pendingHoverSignature = signature;
+            pendingHoverSince = elapsed;
+          } else if (pendingHover && elapsed - pendingHoverSince >= HOVER_COMMIT_DELAY_S) {
+            hoveredParcel = pendingHover.hoveredParcel;
+            lastHoverSignature = signature;
+            hoverChangeRef.current?.(pendingHover.info);
+          }
+        } else if (lastHoverSignature && elapsed - lastHoverHitAt >= HOVER_CLEAR_DELAY_S) {
+          clearHover();
+        } else if (!drag.active) {
+          domElement.style.cursor = "grab";
+        }
+        hoverDirty = false;
+      } else if (!pointer.active && lastHoverSignature && elapsed - lastHoverHitAt >= HOVER_CLEAR_DELAY_S) {
+        clearHover();
+      } else if (!drag.active) {
+        domElement.style.cursor = "grab";
       }
-      if (runtime.right) {
-        updateHemisphere(
-          runtime.right,
-          "right",
-          currentPhase,
-          open,
-          currentFrame?.activity_rh ?? null,
-          elapsed,
-          scratchColor,
-        );
+
+      if (!inspectionEnabled && lastHoverSignature) {
+        clearHover();
+      }
+
+      if (
+        activeCalloutRegions.length &&
+        runtime.left &&
+        runtime.right &&
+        !drag.active
+      ) {
+        const regionSignature = activeCalloutRegions
+          .slice(0, 3)
+          .map((region) => `${region.id}:${Math.round((region.fraction ?? 0) * 100)}`)
+          .join("|");
+        if (calloutsDirty || regionSignature !== lastCalloutRegionSignature) {
+          const callouts = buildBrainCallouts({
+            regions: activeCalloutRegions.slice(0, 3),
+            guideData,
+            left: runtime.left,
+            right: runtime.right,
+            camera,
+            viewportWidth,
+            viewportHeight,
+          });
+          const signature = callouts.map((callout) => callout.key).join("|");
+          if (signature !== lastCalloutSignature) {
+            lastCalloutSignature = signature;
+            calloutsChangeRef.current?.(callouts);
+          } else if (calloutsDirty) {
+            calloutsChangeRef.current?.(callouts);
+          }
+          lastCalloutRegionSignature = regionSignature;
+          calloutsDirty = false;
+        }
+      } else if (lastCalloutSignature) {
+        lastCalloutSignature = "";
+        lastCalloutRegionSignature = "";
+        calloutsDirty = true;
+        calloutsChangeRef.current?.([]);
+      }
+
+      const hoveredKey = hoveredParcel ? `${hoveredParcel.side}:${hoveredParcel.parcelId}` : "";
+      const frameIndex = currentFrame?.frame_index ?? -1;
+      const shouldUpdateColors =
+        elapsed - lastColorUpdateAt >= 1 / 36 ||
+        currentPhase !== lastColorPhase ||
+        frameIndex !== lastColorFrameIndex ||
+        hoveredKey !== lastColorHoverKey;
+
+      if (shouldUpdateColors) {
+        if (runtime.left) {
+          updateHemisphere(
+            runtime.left,
+            "left",
+            currentPhase,
+            open,
+            currentFrame?.activity_lh ?? null,
+            currentFrame?.progress ?? 0,
+            phaseAge,
+            elapsed,
+            panelVisible,
+            featuredParcels.left,
+            hoveredParcel?.side === "left" ? hoveredParcel.parcelId : null,
+            scratchColor,
+          );
+        }
+        if (runtime.right) {
+          updateHemisphere(
+            runtime.right,
+            "right",
+            currentPhase,
+            open,
+            currentFrame?.activity_rh ?? null,
+            currentFrame?.progress ?? 0,
+            phaseAge,
+            elapsed,
+            panelVisible,
+            featuredParcels.right,
+            hoveredParcel?.side === "right" ? hoveredParcel.parcelId : null,
+            scratchColor,
+          );
+        }
+        lastColorUpdateAt = elapsed;
+        lastColorPhase = currentPhase;
+        lastColorFrameIndex = frameIndex;
+        lastColorHoverKey = hoveredKey;
       }
 
       renderer.render(scene, camera);
@@ -525,6 +808,9 @@ export default function BrainScene({
       domElement.removeEventListener("pointermove", updateDrag);
       domElement.removeEventListener("pointerup", endDrag);
       domElement.removeEventListener("pointercancel", endDrag);
+      domElement.removeEventListener("pointerleave", clearHover);
+      hoverChangeRef.current?.(null);
+      calloutsChangeRef.current?.([]);
       controls.dispose();
       renderer.dispose();
       container.removeChild(renderer.domElement);
@@ -541,6 +827,7 @@ async function createHemisphereRuntime(
   pialScene: Group,
   inflatedScene: Group,
   vertexToSample: Uint16Array,
+  sourceVertexToParcelId: Uint16Array | null,
   reportStage: (progress: number) => void,
 ): Promise<HemisphereRuntime> {
   const pialMesh = extractPrimaryMesh(pialScene);
@@ -581,41 +868,58 @@ async function createHemisphereRuntime(
 
   const outlineGeometry = shellSource.clone();
   outlineGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
-  const vertexToSamples = await buildNearestVertexSampleLookup(
+  const sourceVertexLookup = await buildNearestSourceVertexLookup(
     pialMesh.geometry,
     shellGeometry,
-    vertexToSample,
     (mappingProgress) => {
       reportStage(0.64 + mappingProgress * 0.22);
     },
   );
+  const vertexToSamples = mapSourceLookup(sourceVertexLookup, vertexToSample);
+  const vertexToParcelIds = sourceVertexToParcelId
+    ? mapSourceLookup(sourceVertexLookup, sourceVertexToParcelId)
+    : new Uint16Array(vertexToSamples.length);
   const vertexRegions = buildVertexRegionLookup(vertexToSamples);
   const vertexCount = shellGeometry.getAttribute("position").count;
-  const shellColors = new Float32Array(vertexCount * 3);
-  const shellColorAttribute = new BufferAttribute(shellColors, 3);
+  const activationState = new Float32Array(vertexCount);
+  const { vertexBands, vertexCrowns, vertexDepths } = buildVertexMotionFields(shellGeometry);
+  const shellColors = new Uint8Array(vertexCount * 3);
+  const shellColorAttribute = new BufferAttribute(shellColors, 3, true);
+  shellColorAttribute.setUsage(DynamicDrawUsage);
   shellGeometry.setAttribute("color", shellColorAttribute);
+  const parcelVertexIndices = buildParcelVertexIndexMap(vertexToParcelIds);
+  const parcelCentroids = buildParcelCentroids(shellGeometry, parcelVertexIndices);
+  const boundaryMesh = buildBoundaryMesh(shellGeometry, vertexToParcelIds);
   reportStage(0.9);
 
   const outlineMaterial = new MeshBasicMaterial({
     color: side === "left" ? 0xaab4c0 : 0xaeb7c2,
     transparent: true,
-    opacity: 0.16,
+    opacity: 0.09,
     side: BackSide,
     depthWrite: false,
   });
 
-  const shellMaterial = new MeshPhysicalMaterial({
+  const shellMaterial = new MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
     emissive: side === "left" ? 0xd8e1eb : 0xdbe3ec,
-    emissiveIntensity: 0.028,
-    roughness: 0.78,
+    emissiveIntensity: 0.012,
+    roughness: 0.9,
     metalness: 0,
-    clearcoat: 0.02,
-    clearcoatRoughness: 0.86,
-    transmission: 0,
     transparent: false,
-    side: DoubleSide,
+    side: FrontSide,
+  });
+
+  const innerMaterial = new MeshStandardMaterial({
+    color: 0xf2f5f8,
+    vertexColors: true,
+    emissive: side === "left" ? 0xd6dee7 : 0xdae2ea,
+    emissiveIntensity: 0.004,
+    roughness: 1,
+    metalness: 0,
+    transparent: false,
+    side: BackSide,
   });
 
   const outlineMesh = new Mesh(outlineGeometry, outlineMaterial);
@@ -624,6 +928,17 @@ async function createHemisphereRuntime(
 
   const shellMesh = new Mesh(shellGeometry, shellMaterial);
   shellMesh.morphTargetInfluences = [0];
+  const innerMesh = new Mesh(shellGeometry, innerMaterial);
+  innerMesh.morphTargetInfluences = [0];
+  const pickMaterial = new MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    side: DoubleSide,
+    depthWrite: false,
+  });
+  pickMaterial.colorWrite = false;
+  const pickMesh = new Mesh(pialMesh.geometry.clone(), pickMaterial);
+  pickMesh.layers.set(1);
 
   shellGeometry.computeBoundingBox();
   const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
@@ -631,11 +946,19 @@ async function createHemisphereRuntime(
 
   outlineMesh.position.copy(pivot).multiplyScalar(-1);
   shellMesh.position.copy(pivot).multiplyScalar(-1);
+  innerMesh.position.copy(pivot).multiplyScalar(-1);
+  pickMesh.position.copy(pivot).multiplyScalar(-1);
 
   const group = new Group();
   group.position.copy(pivot);
   group.add(outlineMesh);
+  group.add(innerMesh);
   group.add(shellMesh);
+  group.add(pickMesh);
+  if (boundaryMesh) {
+    boundaryMesh.position.copy(pivot).multiplyScalar(-1);
+    group.add(boundaryMesh);
+  }
   reportStage(1);
 
   return {
@@ -645,10 +968,23 @@ async function createHemisphereRuntime(
     surfaceArea: surfaceMetrics.area,
     outlineMesh,
     shellMesh,
+    innerMesh,
+    pickMesh,
+    boundaryMesh,
     shellColorAttribute,
     shellColors,
+    sourceVertexLookup,
     vertexToSamples,
+    sourceVertexToParcelIds: sourceVertexToParcelId,
+    vertexToParcelIds,
+    parcelVertexIndices,
+    parcelCentroids,
     vertexRegions,
+    activationState,
+    activationPeak: 1,
+    vertexBands,
+    vertexCrowns,
+    vertexDepths,
     vertexCount,
   };
 }
@@ -659,12 +995,19 @@ function updateHemisphere(
   phase: AnalysisPhase,
   isOpen: boolean,
   activations: number[] | null,
+  frameProgress: number,
+  phaseAge: number,
   elapsed: number,
+  panelVisible: boolean,
+  featuredParcels: Map<number, number>,
+  hoveredParcelId: number | null,
   scratchColor: Color,
 ) {
   const outlineMaterial = runtime.outlineMesh.material as MeshBasicMaterial;
-  const shellMaterial = runtime.shellMesh.material as MeshPhysicalMaterial;
+  const shellMaterial = runtime.shellMesh.material as MeshStandardMaterial;
+  const innerMaterial = runtime.innerMesh.material as MeshStandardMaterial;
   const shellColorAttribute = runtime.shellColorAttribute;
+  const boundaryMaterial = runtime.boundaryMesh?.material as LineBasicMaterial | undefined;
 
   const morphTarget = getMorphTarget(phase);
   const spreadFactor = getHemisphereSpread(phase, isOpen);
@@ -693,58 +1036,156 @@ function updateHemisphere(
   if (shellInfluence) {
     shellInfluence[0] = MathUtils.lerp(shellInfluence[0] ?? 0, morphTarget, 0.08);
   }
+  const innerInfluence = runtime.innerMesh.morphTargetInfluences;
+  if (innerInfluence) {
+    innerInfluence[0] = MathUtils.lerp(innerInfluence[0] ?? 0, morphTarget, 0.08);
+  }
 
   outlineMaterial.opacity =
-    phase === "complete" ? 0.14 : phase === "streaming" ? 0.13 : 0.1;
+    phase === "complete" ? 0.085 : phase === "streaming" ? 0.11 : phase === "preparing" ? 0.11 : 0.095;
+  runtime.innerMesh.visible = isOpen;
+  if (boundaryMaterial) {
+    boundaryMaterial.opacity = hoveredParcelId !== null ? 0.7 : phase === "complete" ? 0.52 : 0.4;
+  }
   shellMaterial.emissiveIntensity =
-    phase === "streaming" ? 0.05 : phase === "complete" ? 0.034 : 0.024;
+    phase === "streaming"
+      ? 0.028
+      : phase === "preparing"
+        ? 0.024
+        : phase === "complete"
+          ? 0.016
+          : 0.012;
+  innerMaterial.emissiveIntensity =
+    isOpen
+      ? phase === "streaming"
+        ? 0.018
+        : phase === "complete"
+          ? 0.014
+          : phase === "preparing"
+            ? 0.016
+            : 0.012
+      : 0;
 
   const colors = runtime.shellColors;
+  const smoothedFrameProgress = MathUtils.smootherstep(frameProgress, 0, 1);
+  const completionReveal = MathUtils.smootherstep(Math.min(phaseAge / 1.18, 1), 0, 1);
+  let peakIntensity = 1e-6;
   for (let vertexIndex = 0; vertexIndex < runtime.vertexCount; vertexIndex += 1) {
     const sample = runtime.vertexToSamples[vertexIndex];
     const regionIndex = runtime.vertexRegions[vertexIndex];
     const streamed = activations ? activations[sample] : 0;
-    const focused = Math.pow(Math.max((streamed - 0.18) / 0.82, 0), 1.35);
-    const idle = 0.014 + 0.018 * ((Math.sin(elapsed * 0.84 + vertexIndex * 0.011) + 1) * 0.5);
-    const sweep =
-      phase === "preparing"
-        ? 0.1 * ((Math.sin(elapsed * 4.6 + regionIndex * 0.6 + vertexIndex * 0.003) + 1) * 0.5)
-        : 0;
+    const focused = Math.pow(Math.max((streamed - 0.14) / 0.86, 0), 1.22);
+    const band = runtime.vertexBands[vertexIndex];
+    const crown = runtime.vertexCrowns[vertexIndex];
+    const depthSignal = runtime.vertexDepths[vertexIndex];
+    const idle =
+      0.018 +
+      0.018 * ((Math.sin(elapsed * 0.72 + crown * 4.9 + vertexIndex * 0.0024) + 1) * 0.5);
+    const connectingSweep =
+      0.18 *
+      Math.pow(
+        ((Math.sin(elapsed * 2.18 - band * 6.8 + depthSignal * 1.6 + directionOffset(side)) + 1) *
+          0.5),
+        2.25,
+      );
+    const preparingSweep =
+      0.24 *
+      Math.pow(
+        ((Math.sin(elapsed * 4.08 - band * 10.6 + crown * 5.7 + regionIndex * 0.34) + 1) * 0.5),
+        2.35,
+      );
+    const depthSweep =
+      0.07 * Math.pow(((Math.sin(elapsed * 3.2 + depthSignal * 7.2 - crown * 2.4) + 1) * 0.5), 2.1);
 
-    let intensity = idle;
-    if (phase === "streaming") {
-      intensity = Math.max(focused, idle * 0.18 + sweep * 0.15);
+    let targetIntensity = idle;
+    if (phase === "connecting") {
+      targetIntensity = 0.055 + connectingSweep + depthSweep * 0.62 + idle * 0.45;
+    } else if (phase === "preparing") {
+      targetIntensity = 0.065 + preparingSweep + connectingSweep * 0.44 + depthSweep * 0.5;
+    } else if (phase === "streaming") {
+      const easedFocus = focused * (0.26 + smoothedFrameProgress * 0.74);
+      const anticipation = preparingSweep * (1 - smoothedFrameProgress * 0.82);
+      targetIntensity = Math.max(easedFocus, 0.04 + anticipation * 0.45 + idle * 0.16);
     } else if (phase === "complete") {
-      intensity = Math.max(focused * 0.92, idle * 0.08);
-    } else if (phase === "connecting") {
-      intensity = idle * 1.15;
+      const revealFloor = idle * (0.08 + completionReveal * 0.08);
+      const revealFocus = focused * (0.12 + completionReveal * 0.88);
+      const settlePulse =
+        panelVisible
+          ? 0
+          : (1 - completionReveal) *
+            0.1 *
+            Math.pow(
+              ((Math.sin(elapsed * 4.2 - band * 10.8 + crown * 4.7 + regionIndex * 0.22) + 1) * 0.5),
+              2.25,
+            );
+      targetIntensity = panelVisible
+        ? Math.max(focused * 0.94, idle * 0.08)
+        : Math.max(revealFocus, revealFloor + settlePulse);
     } else if (phase === "error") {
-      intensity = idle * 0.08;
-    } else {
-      intensity += sweep;
+      targetIntensity = idle * 0.05;
     }
 
-    if (intensity < 0.08) {
+    const smoothing =
+      phase === "streaming"
+        ? 0.11
+        : phase === "complete"
+          ? MathUtils.lerp(0.045, 0.085, completionReveal)
+          : phase === "preparing"
+            ? 0.14
+            : phase === "connecting"
+              ? 0.12
+              : 0.085;
+    const intensity = (runtime.activationState[vertexIndex] = MathUtils.lerp(
+      runtime.activationState[vertexIndex],
+      targetIntensity,
+      smoothing,
+    ));
+    peakIntensity = Math.max(peakIntensity, intensity);
+
+    if (intensity < 0.07) {
       scratchColor.copy(NEUTRAL);
-    } else if (intensity < 0.28) {
-      scratchColor.lerpColors(NEUTRAL, PALE, (intensity - 0.08) / 0.2);
-    } else if (intensity < 0.62) {
-      scratchColor.lerpColors(PALE, YELLOW, (intensity - 0.28) / 0.34);
+    } else if (intensity < 0.24) {
+      scratchColor.lerpColors(NEUTRAL, PALE, (intensity - 0.07) / 0.17);
+    } else if (intensity < 0.58) {
+      scratchColor.lerpColors(PALE, YELLOW, (intensity - 0.24) / 0.34);
     } else {
-      const heat = Math.min((intensity - 0.62) / 0.38, 1);
+      const heat = Math.min((intensity - 0.58) / 0.42, 1);
       scratchColor.lerpColors(YELLOW, ORANGE, heat * 0.82);
       if (heat > 0.72) {
         scratchColor.lerp(RED, (heat - 0.72) / 0.28 * 0.4);
       }
     }
 
+    if (hoveredParcelId !== null) {
+      const isHoveredParcel = runtime.vertexToParcelIds[vertexIndex] === hoveredParcelId;
+      if (isHoveredParcel) {
+        const hoverStrength = Math.max(0.34, Math.min(0.82, intensity * 0.9 + 0.24));
+        scratchColor.lerpColors(PALE, RED, hoverStrength);
+      } else {
+        scratchColor.lerp(NEUTRAL, 0.22);
+      }
+    } else if (panelVisible) {
+      const featuredWeight = featuredParcels.get(runtime.vertexToParcelIds[vertexIndex]) ?? 0;
+      if (featuredWeight > 0) {
+        const featureColor = featuredWeight >= 0.72 ? ORANGE : YELLOW;
+        scratchColor.lerp(featureColor, MathUtils.lerp(0.22, 0.52, featuredWeight));
+      }
+    }
+
     const target = vertexIndex * 3;
-    colors[target] = scratchColor.r;
-    colors[target + 1] = scratchColor.g;
-    colors[target + 2] = scratchColor.b;
+    colors[target] = Math.round(scratchColor.r * 255);
+    colors[target + 1] = Math.round(scratchColor.g * 255);
+    colors[target + 2] = Math.round(scratchColor.b * 255);
   }
 
+  runtime.activationPeak = peakIntensity;
   shellColorAttribute.needsUpdate = true;
+}
+
+function dimActivationState(runtime: HemisphereRuntime, factor: number) {
+  for (let index = 0; index < runtime.activationState.length; index += 1) {
+    runtime.activationState[index] *= factor;
+  }
 }
 
 function extractPrimaryMesh(root: Group): Mesh<BufferGeometry, Material | Material[]> {
@@ -785,17 +1226,45 @@ function buildVertexRegionLookup(vertexToSample: Uint16Array) {
   return vertexRegions;
 }
 
-async function buildNearestVertexSampleLookup(
+function buildVertexMotionFields(geometry: BufferGeometry) {
+  const position = geometry.getAttribute("position") as BufferAttribute | undefined;
+  const vertexCount = position?.count ?? 0;
+  const vertexBands = new Float32Array(vertexCount);
+  const vertexCrowns = new Float32Array(vertexCount);
+  const vertexDepths = new Float32Array(vertexCount);
+
+  if (!position || vertexCount === 0) {
+    return { vertexBands, vertexCrowns, vertexDepths };
+  }
+
+  geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox ?? new Box3().setFromBufferAttribute(position);
+  const boundsSize = bounds.getSize(new Vector3());
+  const inverseX = 1 / Math.max(boundsSize.x, 1e-6);
+  const inverseY = 1 / Math.max(boundsSize.y, 1e-6);
+  const inverseZ = 1 / Math.max(boundsSize.z, 1e-6);
+  const vertex = new Vector3();
+
+  for (let index = 0; index < vertexCount; index += 1) {
+    vertex.fromBufferAttribute(position, index);
+    vertexBands[index] = (vertex.x - bounds.min.x) * inverseX;
+    vertexCrowns[index] = (vertex.y - bounds.min.y) * inverseY;
+    vertexDepths[index] = (vertex.z - bounds.min.z) * inverseZ;
+  }
+
+  return { vertexBands, vertexCrowns, vertexDepths };
+}
+
+async function buildNearestSourceVertexLookup(
   sourceGeometry: BufferGeometry,
   targetGeometry: BufferGeometry,
-  sourceVertexToSample: Uint16Array,
   onProgress?: (progress: number) => void,
 ) {
   const sourcePosition = sourceGeometry.getAttribute("position") as BufferAttribute | undefined;
   const targetPosition = targetGeometry.getAttribute("position") as BufferAttribute | undefined;
 
   if (!sourcePosition || !targetPosition) {
-    return Uint16Array.from(sourceVertexToSample);
+    return new Uint16Array(targetGeometry.getAttribute("position")?.count ?? 0);
   }
 
   const bounds = new Box3().setFromBufferAttribute(sourcePosition);
@@ -879,7 +1348,7 @@ async function buildNearestVertexSampleLookup(
       }
     }
 
-    mapped[targetIndex] = sourceVertexToSample[Math.max(nearestIndex, 0)];
+    mapped[targetIndex] = Math.max(nearestIndex, 0);
 
     if (targetIndex > 0 && targetIndex % targetChunkSize === 0) {
       const normalized = targetIndex / targetPosition.count;
@@ -893,6 +1362,119 @@ async function buildNearestVertexSampleLookup(
   onProgress?.(1);
 
   return mapped;
+}
+
+function mapSourceLookup(sourceLookup: Uint16Array, sourceValues: Uint16Array) {
+  const mapped = new Uint16Array(sourceLookup.length);
+  for (let index = 0; index < sourceLookup.length; index += 1) {
+    mapped[index] = sourceValues[sourceLookup[index]] ?? 0;
+  }
+  return mapped;
+}
+
+function buildParcelVertexIndexMap(vertexToParcelIds: Uint16Array) {
+  const grouped = new Map<number, number[]>();
+  for (let index = 0; index < vertexToParcelIds.length; index += 1) {
+    const parcelId = vertexToParcelIds[index];
+    if (parcelId <= 0) {
+      continue;
+    }
+    const existing = grouped.get(parcelId);
+    if (existing) {
+      existing.push(index);
+    } else {
+      grouped.set(parcelId, [index]);
+    }
+  }
+
+  const mapped = new Map<number, Uint32Array>();
+  for (const [parcelId, indices] of grouped.entries()) {
+    mapped.set(parcelId, Uint32Array.from(indices));
+  }
+  return mapped;
+}
+
+function buildParcelCentroids(
+  geometry: BufferGeometry,
+  parcelVertexIndices: Map<number, Uint32Array>,
+) {
+  const position = geometry.getAttribute("position") as BufferAttribute | undefined;
+  const centroids = new Map<number, Vector3>();
+  if (!position) {
+    return centroids;
+  }
+
+  const vertex = new Vector3();
+  for (const [parcelId, indices] of parcelVertexIndices.entries()) {
+    if (!indices.length) {
+      continue;
+    }
+    const centroid = new Vector3();
+    for (let index = 0; index < indices.length; index += 1) {
+      vertex.fromBufferAttribute(position, indices[index]);
+      centroid.add(vertex);
+    }
+    centroid.multiplyScalar(1 / indices.length);
+    centroids.set(parcelId, centroid);
+  }
+  return centroids;
+}
+
+function buildBoundaryMesh(geometry: BufferGeometry, vertexToParcelIds: Uint16Array) {
+  const position = geometry.getAttribute("position") as BufferAttribute | undefined;
+  const index = geometry.getIndex();
+  if (!position || !index) {
+    return null;
+  }
+
+  const edges = new Set<string>();
+  const vertices: number[] = [];
+  const point = new Vector3();
+  const addEdge = (a: number, b: number) => {
+    if (vertexToParcelIds[a] <= 0 || vertexToParcelIds[b] <= 0) {
+      return;
+    }
+    if (vertexToParcelIds[a] === vertexToParcelIds[b]) {
+      return;
+    }
+    const start = Math.min(a, b);
+    const end = Math.max(a, b);
+    const key = `${start}|${end}`;
+    if (edges.has(key)) {
+      return;
+    }
+    edges.add(key);
+    point.fromBufferAttribute(position, a);
+    vertices.push(point.x, point.y, point.z);
+    point.fromBufferAttribute(position, b);
+    vertices.push(point.x, point.y, point.z);
+  };
+
+  for (let triangle = 0; triangle < index.count; triangle += 3) {
+    const a = index.getX(triangle);
+    const b = index.getX(triangle + 1);
+    const c = index.getX(triangle + 2);
+    addEdge(a, b);
+    addEdge(b, c);
+    addEdge(c, a);
+  }
+
+  if (!vertices.length) {
+    return null;
+  }
+
+  const boundaryGeometry = new BufferGeometry();
+  boundaryGeometry.setAttribute("position", new BufferAttribute(new Float32Array(vertices), 3));
+  const boundaryMaterial = new LineBasicMaterial({
+    color: 0xb3bdca,
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false,
+  });
+  boundaryMaterial.depthTest = false;
+  const boundaryMesh = new LineSegments(boundaryGeometry, boundaryMaterial);
+  boundaryMesh.renderOrder = 5;
+  return boundaryMesh;
 }
 
 function gridKey(position: Vector3, min: Vector3, cellSize: number) {
@@ -995,28 +1577,28 @@ function getHemisphereDepth(side: HemisphereId, phase: AnalysisPhase, isOpen: bo
   return 0;
 }
 
-function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean) {
+function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean, panelVisible: boolean) {
   if (phase === "complete") {
-    return isOpen ? 0.68 : 0.96;
+    if (!panelVisible) {
+      return isOpen ? 0.72 : 0.98;
+    }
+    return isOpen ? 0.64 : 0.9;
   }
   if (phase === "streaming") {
-    return isOpen ? 0.74 : 1.02;
+    return isOpen ? 0.7 : 0.95;
   }
-  return 1.14;
+  return 1.04;
 }
 
-function phaseOffsetFor(phase: AnalysisPhase) {
-  if (phase === "complete") {
-    return 0;
-  }
-  if (phase === "error") {
+function phaseOffsetFor(phase: AnalysisPhase, panelVisible: boolean) {
+  if ((phase === "complete" || phase === "error") && panelVisible) {
     return 0;
   }
   return 0;
 }
 
-function getSceneViewportWidth(containerWidth: number, phase: AnalysisPhase) {
-  if (phase !== "complete" && phase !== "error") {
+function getSceneViewportWidth(containerWidth: number, panelVisible: boolean) {
+  if (!panelVisible) {
     return containerWidth;
   }
 
@@ -1063,12 +1645,320 @@ function flatRotationFor(phase: AnalysisPhase) {
   return -1.54;
 }
 
+function buildBrainCallouts({
+  regions,
+  guideData,
+  left,
+  right,
+  camera,
+  viewportWidth,
+  viewportHeight,
+}: {
+  regions: TopRegion[];
+  guideData: BrainGuide;
+  left: HemisphereRuntime;
+  right: HemisphereRuntime;
+  camera: PerspectiveCamera;
+  viewportWidth: number;
+  viewportHeight: number;
+}) {
+  const worldPoint = new Vector3();
+  const projected = new Vector3();
+  const leftSide: BrainRegionCallout[] = [];
+  const rightSide: BrainRegionCallout[] = [];
+
+  for (const region of regions) {
+    const hemisphere = region.hemisphere === "RH" ? "RH" : "LH";
+    const runtime = hemisphere === "LH" ? left : right;
+    const parcelId = findParcelIdForTopRegion(region, guideData);
+    if (!parcelId) {
+      continue;
+    }
+    const centroid = runtime.parcelCentroids.get(parcelId);
+    if (!centroid) {
+      continue;
+    }
+
+    worldPoint.copy(centroid);
+    runtime.shellMesh.localToWorld(worldPoint);
+    projected.copy(worldPoint).project(camera);
+    if (projected.z > 1.1 || projected.z < -1.1) {
+      continue;
+    }
+
+    const anchorX = (projected.x * 0.5 + 0.5) * viewportWidth;
+    const anchorY = (-projected.y * 0.5 + 0.5) * viewportHeight;
+    const parcelCopy = getParcelCopy(guideData, parcelId, hemisphere);
+
+    const callout: BrainRegionCallout = {
+      key: `${hemisphere}-${parcelId}`,
+      hemisphere,
+      parcelName: parcelCopy.parcelName,
+      systemLabel: region.system_label ?? parcelCopy.systemLabel,
+      roleLabel: region.role_label ?? parcelCopy.roleLabel,
+      roleDescription: region.role_description ?? parcelCopy.roleDescription,
+      activationFraction: region.fraction ?? 0,
+      activationLabel: describeActivationLevel(region.fraction ?? 0),
+      anchorX,
+      anchorY,
+      cardX: 0,
+      cardY: 0,
+      align: hemisphere === "RH" ? ("left" as const) : ("right" as const),
+    };
+    if (hemisphere === "RH") {
+      rightSide.push(callout);
+    } else {
+      leftSide.push(callout);
+    }
+  }
+
+  const positionedLeft = positionCalloutsForSide(leftSide, "left", viewportWidth, viewportHeight);
+  const positionedRight = positionCalloutsForSide(rightSide, "right", viewportWidth, viewportHeight);
+  return [...positionedLeft, ...positionedRight];
+}
+
+function buildResolvedRegionLookup(regions: TopRegion[], guideData: BrainGuide) {
+  const lookup = new Map<string, TopRegion>();
+  for (const region of regions) {
+    const parcelId = findParcelIdForTopRegion(region, guideData);
+    const hemisphere = region.hemisphere === "RH" ? "RH" : "LH";
+    if (!parcelId) {
+      continue;
+    }
+    lookup.set(`${hemisphere}:${parcelId}`, region);
+  }
+  return lookup;
+}
+
+function positionCalloutsForSide(
+  callouts: BrainRegionCallout[],
+  side: "left" | "right",
+  viewportWidth: number,
+  viewportHeight: number,
+) {
+  const sorted = [...callouts].sort((a, b) => a.anchorY - b.anchorY);
+  const cardWidth = 220;
+  const margin = 24;
+  const gutter = 28;
+  const minY = 32;
+  const maxY = Math.max(minY, viewportHeight - 164);
+  const minGap = 128;
+
+  let previousY = -Infinity;
+  return sorted.map((callout) => {
+    const preferredY = MathUtils.clamp(callout.anchorY - 48, minY, maxY);
+    const cardY = MathUtils.clamp(Math.max(preferredY, previousY + minGap), minY, maxY);
+    previousY = cardY;
+    const cardLeft =
+      side === "left"
+        ? MathUtils.clamp(callout.anchorX - cardWidth - gutter, margin, viewportWidth - cardWidth - margin)
+        : MathUtils.clamp(callout.anchorX + gutter, margin, viewportWidth - cardWidth - margin);
+    return {
+      ...callout,
+      align: side === "left" ? ("left" as const) : ("right" as const),
+      cardX: side === "left" ? cardLeft + cardWidth : cardLeft,
+      cardY,
+    };
+  });
+}
+
+function buildFeaturedParcelLookup(regions: TopRegion[], guideData: BrainGuide) {
+  const featured = {
+    left: new Map<number, number>(),
+    right: new Map<number, number>(),
+  };
+
+  for (const region of regions) {
+    const parcelId = findParcelIdForTopRegion(region, guideData);
+    if (!parcelId) {
+      continue;
+    }
+    const weight = Math.max(0, Math.min(region.fraction ?? 0, 1));
+    if (region.hemisphere === "RH") {
+      featured.right.set(parcelId, weight);
+    } else {
+      featured.left.set(parcelId, weight);
+    }
+  }
+
+  return featured;
+}
+
+function resolveBrainHover({
+  raycaster,
+  pointerNdc,
+  camera,
+  guideData,
+  resolvedRegionLookup,
+  left,
+  right,
+  pointerClientX,
+  pointerClientY,
+  previousHover,
+}: {
+  raycaster: Raycaster;
+  pointerNdc: Vector2;
+  camera: PerspectiveCamera;
+  guideData: BrainGuide;
+  resolvedRegionLookup: Map<string, TopRegion>;
+  left: HemisphereRuntime | null;
+  right: HemisphereRuntime | null;
+  pointerClientX: number;
+  pointerClientY: number;
+  previousHover: HoveredParcel | null;
+}): HoverResolution | null {
+  const meshes: Mesh[] = [];
+  if (left) {
+    meshes.push(left.pickMesh ?? left.shellMesh);
+  }
+  if (right) {
+    meshes.push(right.pickMesh ?? right.shellMesh);
+  }
+  if (!meshes.length) {
+    return null;
+  }
+
+  raycaster.setFromCamera(pointerNdc, camera);
+  raycaster.layers.set(1);
+  const hit = raycaster.intersectObjects(meshes, false)[0] as Intersection<Mesh> | undefined;
+  if (!hit) {
+    return null;
+  }
+
+  const match =
+    hit.object === left?.pickMesh || hit.object === left?.shellMesh
+      ? { runtime: left, hemisphere: "LH" as const }
+      : hit.object === right?.pickMesh || hit.object === right?.shellMesh
+        ? { runtime: right, hemisphere: "RH" as const }
+        : null;
+  if (!match?.runtime) {
+    return null;
+  }
+
+  const parcelId = pickFaceParcelId({
+    intersection: hit,
+    runtime: match.runtime,
+    useSourceLookup: hit.object === match.runtime.pickMesh,
+    previousParcelId:
+      previousHover && previousHover.side === (match.hemisphere === "LH" ? "left" : "right")
+        ? previousHover.parcelId
+        : null,
+  });
+  const activationFraction = MathUtils.clamp(
+    resolvedRegionLookup.get(`${match.hemisphere}:${parcelId}`)?.fraction ??
+      computeParcelActivationFraction(match.runtime, parcelId),
+    0,
+    1,
+  );
+  const parcelCopy = getParcelCopy(guideData, parcelId, match.hemisphere);
+  const resolvedRegion = resolvedRegionLookup.get(`${match.hemisphere}:${parcelId}`);
+
+  return {
+    hoveredParcel: {
+      side: match.hemisphere === "LH" ? "left" : "right",
+      parcelId,
+    },
+    info: {
+      hemisphere: match.hemisphere,
+      parcelName: parcelCopy.parcelName,
+      systemLabel: resolvedRegion?.system_label ?? parcelCopy.systemLabel,
+      roleLabel: resolvedRegion?.role_label ?? parcelCopy.roleLabel,
+      roleDescription: resolvedRegion?.role_description ?? parcelCopy.roleDescription,
+      activationFraction,
+      activationLabel: describeActivationLevel(activationFraction),
+      clientX: pointerClientX,
+      clientY: pointerClientY,
+    },
+  };
+}
+
+function pickFaceParcelId({
+  intersection,
+  runtime,
+  useSourceLookup,
+  previousParcelId,
+}: {
+  intersection: Intersection<Mesh>;
+  runtime: HemisphereRuntime;
+  useSourceLookup: boolean;
+  previousParcelId: number | null;
+}) {
+  const face = intersection.face;
+  if (!face) {
+    return 0;
+  }
+
+  const lookup = useSourceLookup
+    ? runtime.sourceVertexToParcelIds ?? runtime.vertexToParcelIds
+    : runtime.vertexToParcelIds;
+  const candidates = [lookup[face.a] ?? 0, lookup[face.b] ?? 0, lookup[face.c] ?? 0].filter(
+    (value) => value > 0,
+  );
+  if (!candidates.length) {
+    return 0;
+  }
+
+  if (previousParcelId !== null && candidates.includes(previousParcelId)) {
+    return previousParcelId;
+  }
+
+  const counts = new Map<number, number>();
+  for (const candidate of candidates) {
+    counts.set(candidate, (counts.get(candidate) ?? 0) + 1);
+  }
+
+  let bestParcel = candidates[0];
+  let bestCount = counts.get(bestParcel) ?? 0;
+  let bestActivation = computeParcelActivationFraction(runtime, bestParcel);
+
+  for (const [parcelId, count] of counts.entries()) {
+    const activation = computeParcelActivationFraction(runtime, parcelId);
+    if (
+      count > bestCount ||
+      (count === bestCount && activation > bestActivation)
+    ) {
+      bestParcel = parcelId;
+      bestCount = count;
+      bestActivation = activation;
+    }
+  }
+
+  return bestParcel;
+}
+
+function computeParcelActivationFraction(runtime: HemisphereRuntime, parcelId: number) {
+  if (parcelId <= 0) {
+    return 0;
+  }
+
+  const indices = runtime.parcelVertexIndices.get(parcelId);
+  if (!indices || indices.length === 0) {
+    return 0;
+  }
+
+  let total = 0;
+  for (let index = 0; index < indices.length; index += 1) {
+    total += runtime.activationState[indices[index]];
+  }
+
+  return total / indices.length / Math.max(runtime.activationPeak, 1e-6);
+}
+
+function directionOffset(side: HemisphereId) {
+  return side === "left" ? -0.45 : 0.45;
+}
+
 function disposeHemisphere(runtime: HemisphereRuntime | null) {
   if (!runtime) {
     return;
   }
   runtime.outlineMesh.geometry.dispose();
   runtime.shellMesh.geometry.dispose();
+  runtime.pickMesh?.geometry.dispose();
+  runtime.boundaryMesh?.geometry.dispose();
   (runtime.outlineMesh.material as MeshBasicMaterial).dispose();
-  (runtime.shellMesh.material as MeshPhysicalMaterial).dispose();
+  (runtime.shellMesh.material as MeshStandardMaterial).dispose();
+  (runtime.innerMesh.material as MeshStandardMaterial).dispose();
+  (runtime.pickMesh?.material as MeshBasicMaterial | undefined)?.dispose();
+  (runtime.boundaryMesh?.material as LineBasicMaterial | undefined)?.dispose();
 }

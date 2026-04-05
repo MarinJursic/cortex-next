@@ -3,22 +3,66 @@ import { z } from "zod";
 export const AnalysisScoreSchema = z.object({
   id: z.string(),
   label: z.string(),
-  value: z.number().int(),
-  description: z.string(),
-  interpretation: z.string(),
+  display_value: z.string(),
+  numeric_value: z.number().nullable().optional(),
+  fraction: z.number().nullable().optional(),
+  detail: z.string().nullable().optional(),
+});
+
+export const AnalysisInsightSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  verdict: z.string(),
+  fraction: z.number().nullable().optional(),
+  detail: z.string().nullable().optional(),
+});
+
+export const BrainGuideParcelSchema = z.object({
+  id: z.number().int(),
+  canonical: z.string(),
+  displayName: z.string(),
+  systemId: z.string(),
+  systemLabel: z.string(),
+  systemDescription: z.string(),
+  roleLabel: z.string().optional(),
+  roleDescription: z.string().optional(),
+});
+
+export const BrainGuideSchema = z.object({
+  verticesPerHemisphere: z.number().int(),
+  parcels: z.array(BrainGuideParcelSchema),
+  left: z.object({
+    vertexToParcelId: z.array(z.number().int()),
+  }),
+  right: z.object({
+    vertexToParcelId: z.array(z.number().int()),
+  }),
 });
 
 export const TopRegionSchema = z.object({
   id: z.string(),
   label: z.string(),
   intensity: z.number(),
+  display_value: z.string(),
+  fraction: z.number().nullable().optional(),
+  hemisphere: z.string().nullable().optional(),
+  parcel_canonical: z.string().nullable().optional(),
+  system_label: z.string().nullable().optional(),
+  role_label: z.string().nullable().optional(),
+  role_description: z.string().nullable().optional(),
 });
 
 export const AnalysisSummarySchema = z.object({
   headline: z.string(),
   narrative: z.string(),
   provider: z.string(),
+  insights_title: z.string(),
+  insights: z.array(AnalysisInsightSchema),
+  recommendations_title: z.string(),
+  recommendations: z.array(z.string()),
+  scores_title: z.string(),
   scores: z.array(AnalysisScoreSchema),
+  top_regions_title: z.string(),
   top_regions: z.array(TopRegionSchema),
 });
 
@@ -64,7 +108,13 @@ const SummaryEventSchema = z.object({
   headline: z.string(),
   narrative: z.string(),
   provider: z.string(),
+  insights_title: z.string(),
+  insights: z.array(AnalysisInsightSchema),
+  recommendations_title: z.string(),
+  recommendations: z.array(z.string()),
+  scores_title: z.string(),
   scores: z.array(AnalysisScoreSchema),
+  top_regions_title: z.string(),
   top_regions: z.array(TopRegionSchema),
 });
 
@@ -90,5 +140,7 @@ export const StreamEventSchema = z.discriminatedUnion("type", [
 ]);
 
 export type AnalysisSummary = z.infer<typeof AnalysisSummarySchema>;
+export type BrainGuide = z.infer<typeof BrainGuideSchema>;
 export type FrameEvent = z.infer<typeof FrameEventSchema>;
 export type StreamEvent = z.infer<typeof StreamEventSchema>;
+export type TopRegion = z.infer<typeof TopRegionSchema>;

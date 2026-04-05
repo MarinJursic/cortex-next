@@ -132,7 +132,7 @@ scripts/                local asset export helpers
 
 - Node.js 20+
 - npm
-- the backend repo running locally on `http://127.0.0.1:8000`
+- a reachable `cortex-python` backend, currently live at `http://147.182.145.101:8000`
 
 ### Install
 
@@ -157,7 +157,7 @@ This app only requires one runtime environment variable today.
 
 | Variable | Required | Example | Purpose |
 | --- | --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | yes | `http://127.0.0.1:8000` | Base URL used for session creation and for deriving the returned `ws_url` from the backend |
+| `NEXT_PUBLIC_API_BASE_URL` | yes | `http://147.182.145.101:8000` | Base URL used for session creation and for deriving the returned `ws_url` from the backend |
 
 Next.js only exposes browser-side variables that use the `NEXT_PUBLIC_` prefix. Keep secrets in the backend repo, not here.
 
@@ -196,7 +196,7 @@ The frontend itself is static from the perspective of the analysis pipeline. It 
 ## Known limitations
 
 - inference quality depends entirely on the backend provider; the UI just renders what it receives
-- the local developer experience typically runs against the backend `mock` provider unless a GPU-backed TRIBE deployment is available
+- the app is now wired to the live TRIBE backend by default; if you change the backend target, keep CORS and the returned `ws_url` aligned
 - the score panel presents product-layer cortical proxy metrics, not medical or diagnostic claims
 - the repo mirrors the public TRIBE v2 demo structure where practical, but it is not Meta’s source code
 

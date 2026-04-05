@@ -4,21 +4,30 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useDeferredValue, useEffect, useRef, useState, useTransition } from "react";
 
 import BrainScene from "@/components/brain/brain-scene";
+import { AnalysisFeedback } from "@/components/ui/analysis-feedback";
+import { BrainLegend } from "@/components/ui/brain-legend";
+import { BrainHoverTooltip } from "@/components/ui/brain-hover-tooltip";
+import { BrainRegionCallouts } from "@/components/ui/brain-region-callouts";
 import { BrainSplitSwitch } from "@/components/ui/brain-split-switch";
 import { LoadingCurtain } from "@/components/ui/loading-curtain";
 import { PromptComposer } from "@/components/ui/prompt-composer";
 import { ScorePanel } from "@/components/ui/score-panel";
+import type { BrainHoverInfo, BrainRegionCallout } from "@/lib/brain-inspection";
 import { openAnalysisStream } from "@/lib/analysis-stream";
 import { useCortexStore } from "@/lib/store";
 
 export function CortexApp() {
   const [isPending, startTransition] = useTransition();
   const [brainOpen, setBrainOpen] = useState(false);
+  const [regionLabelsEnabled, setRegionLabelsEnabled] = useState(true);
   const [viewportWidth, setViewportWidth] = useState<number | null>(null);
   const [brainLoadProgress, setBrainLoadProgress] = useState(0);
   const [brainReady, setBrainReady] = useState(false);
   const [displayLoaderProgress, setDisplayLoaderProgress] = useState(0);
   const [loaderVisible, setLoaderVisible] = useState(true);
+  const [resultsVisible, setResultsVisible] = useState(false);
+  const [hoverInfo, setHoverInfo] = useState<BrainHoverInfo | null>(null);
+  const [callouts, setCallouts] = useState<BrainRegionCallout[]>([]);
   const disconnectRef = useRef<(() => void) | null>(null);
   const loaderDismissQueuedRef = useRef(false);
 
@@ -26,6 +35,8 @@ export function CortexApp() {
   const latestFrame = useCortexStore((state) => state.latestFrame);
   const summary = useCortexStore((state) => state.summary);
   const errorMessage = useCortexStore((state) => state.errorMessage);
+  const statusText = useCortexStore((state) => state.statusText);
+  const currentPrompt = useCortexStore((state) => state.currentPrompt);
   const begin = useCortexStore((state) => state.begin);
   const applyEvent = useCortexStore((state) => state.applyEvent);
   const fail = useCortexStore((state) => state.fail);
@@ -33,15 +44,24 @@ export function CortexApp() {
 
   const deferredSummary = useDeferredValue(summary);
   const showComposer = phase === "idle";
-  const showPanel = phase === "complete" || phase === "error";
+  const showPanel = phase === "error" || (phase === "complete" && resultsVisible);
   const showIdleChrome = phase === "idle";
   const showSplitSwitch = phase !== "idle";
-  const splitControlCenterX = viewportWidth ? getSceneViewportWidth(viewportWidth, phase) / 2 : null;
+  const sceneViewportWidth = viewportWidth ? getSceneViewportWidth(viewportWidth, showPanel) : null;
+  const splitControlCenterX = sceneViewportWidth ? sceneViewportWidth / 2 : null;
   const busy =
     phase === "connecting" ||
     phase === "preparing" ||
     phase === "streaming" ||
     isPending;
+  const isResolvingResults = phase === "complete" && !!summary && !resultsVisible;
+  const showFeedback = (busy || isResolvingResults) && !showPanel;
+  const feedbackPhase = isResolvingResults ? "resolving" : phase;
+  const feedbackStatusText = isResolvingResults
+    ? "Holding the final cortical frame while the strongest regions settle into view."
+    : statusText;
+  const feedbackProgress = isResolvingResults ? null : latestFrame?.progress ?? null;
+  const inspectionEnabled = showPanel && regionLabelsEnabled;
 
   useEffect(() => {
     const syncViewportWidth = () => setViewportWidth(window.innerWidth);
@@ -97,10 +117,20 @@ export function CortexApp() {
     return () => window.cancelAnimationFrame(frameId);
   }, [brainLoadProgress, brainReady, loaderVisible]);
 
+  useEffect(() => {
+    if (phase === "complete" && summary) {
+      const timeoutId = window.setTimeout(() => {
+        setResultsVisible(true);
+      }, 1150);
+      return () => window.clearTimeout(timeoutId);
+    }
+  }, [phase, summary]);
+
   function handleSubmit(text: string) {
     disconnectRef.current?.();
     disconnectRef.current = null;
     setBrainOpen(false);
+    setResultsVisible(false);
     begin(text);
 
     startTransition(() => {
@@ -122,6 +152,7 @@ export function CortexApp() {
     disconnectRef.current?.();
     disconnectRef.current = null;
     setBrainOpen(false);
+    setResultsVisible(false);
     reset();
   }
 
@@ -134,9 +165,13 @@ export function CortexApp() {
         phase={phase}
         frame={latestFrame}
         isOpen={brainOpen}
-        onToggleOpen={() => setBrainOpen((open) => !open)}
+        panelVisible={showPanel}
+        inspectEnabled={inspectionEnabled}
         onProgress={setBrainLoadProgress}
         onReady={() => setBrainReady(true)}
+        onHoverChange={inspectionEnabled ? setHoverInfo : undefined}
+        calloutRegions={showPanel ? deferredSummary?.top_regions ?? [] : []}
+        onCalloutsChange={setCallouts}
       />
 
       <LoadingCurtain visible={loaderVisible} progress={displayLoaderProgress} />
@@ -189,12 +224,29 @@ export function CortexApp() {
         className="absolute"
       />
 
+      <AnalysisFeedback
+        visible={showFeedback}
+        phase={feedbackPhase}
+        statusText={feedbackStatusText}
+        prompt={currentPrompt}
+        progress={feedbackProgress}
+        centerX={splitControlCenterX}
+      />
+
       <BrainSplitSwitch
         visible={showSplitSwitch}
         checked={brainOpen}
         onChange={setBrainOpen}
+        tooltipsChecked={regionLabelsEnabled}
+        onTooltipsChange={setRegionLabelsEnabled}
         centerX={splitControlCenterX}
       />
+
+      <BrainLegend
+        phase={phase}
+      />
+      {inspectionEnabled ? <BrainRegionCallouts callouts={callouts} /> : null}
+      {inspectionEnabled ? <BrainHoverTooltip hoverInfo={hoverInfo} /> : null}
 
       <AnimatePresence initial={false}>
         {showPanel ? (
@@ -204,7 +256,7 @@ export function CortexApp() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: 28 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="absolute right-6 top-1/2 z-30 w-[min(92vw,430px)] -translate-y-1/2 sm:right-8"
+            className="absolute inset-y-6 right-6 z-30 flex w-[min(92vw,430px)] items-center justify-end sm:right-8"
           >
             <ScorePanel
               phase={phase}
@@ -219,8 +271,8 @@ export function CortexApp() {
   );
 }
 
-function getSceneViewportWidth(containerWidth: number, phase: string) {
-  if (phase !== "complete" && phase !== "error") {
+function getSceneViewportWidth(containerWidth: number, panelVisible: boolean) {
+  if (!panelVisible) {
     return containerWidth;
   }
 

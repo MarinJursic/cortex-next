@@ -47,7 +47,7 @@ export const useCortexStore = create<CortexState>((set) => ({
             ...state,
             provider: event.provider,
             sessionId: event.session_id,
-            statusText: `Connected to the ${event.provider} provider.`,
+            statusText: "Connected to the live cortical inference stream.",
           };
         case "analysis.preparing_events":
           return {
@@ -81,7 +81,13 @@ export const useCortexStore = create<CortexState>((set) => ({
               headline: event.headline,
               narrative: event.narrative,
               provider: event.provider,
+              insights_title: event.insights_title,
+              insights: event.insights,
+              recommendations_title: event.recommendations_title,
+              recommendations: event.recommendations,
+              scores_title: event.scores_title,
               scores: event.scores,
+              top_regions_title: event.top_regions_title,
               top_regions: event.top_regions,
             },
             statusText: event.headline,
