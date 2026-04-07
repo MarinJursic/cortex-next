@@ -13,6 +13,7 @@ export function BrainHoverTooltip({ hoverInfo }: BrainHoverTooltipProps) {
     <AnimatePresence initial={false}>
       {hoverInfo ? (
         <motion.div
+          id="brain-hover-tooltip"
           key={`${hoverInfo.hemisphere}-${hoverInfo.parcelName}`}
           initial={{ opacity: 0, y: 10, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -64,7 +64,7 @@ export function ScorePanel({ phase, summary, errorMessage, onReset }: ScorePanel
           <div className="text-[11px] uppercase tracking-[0.32em] text-slate-500">
             {summary.insights_title}
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="mt-4 grid gap-4">
             {summary.insights.map((insight) => (
               <div key={insight.id} className="border border-slate-200 bg-white p-4">
                 <div className="flex items-start justify-between gap-4">

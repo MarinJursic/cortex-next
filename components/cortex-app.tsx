@@ -46,7 +46,7 @@ export function CortexApp() {
   const showComposer = phase === "idle";
   const showPanel = phase === "error" || (phase === "complete" && resultsVisible);
   const showIdleChrome = phase === "idle";
-  const showSplitSwitch = phase !== "idle";
+  const showSplitSwitch = phase === "complete" && resultsVisible;
   const sceneViewportWidth = viewportWidth ? getSceneViewportWidth(viewportWidth, showPanel) : null;
   const splitControlCenterX = sceneViewportWidth ? sceneViewportWidth / 2 : null;
   const busy =

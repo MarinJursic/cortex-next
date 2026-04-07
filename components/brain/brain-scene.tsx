@@ -8,7 +8,6 @@ import {
   Box3,
   BufferAttribute,
   BufferGeometry,
-  Clock,
   Color,
   DynamicDrawUsage,
   DirectionalLight,
@@ -30,12 +29,18 @@ import {
   Vector2,
   Vector3,
   WebGLRenderer,
+  Timer,
 } from "three";
 import type { Intersection } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { LoopSubdivision } from "three-subdivide";
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+
+BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
+BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
+Mesh.prototype.raycast = acceleratedRaycast;
 
 import hoverGuideJson from "@/data/fsaverage5-hcp-hover.json";
 import lookupJson from "@/data/fsaverage5-vertex-lookup.json";
@@ -145,6 +150,9 @@ const RED = new Color("#ff4d16");
 const ORBIT_RADIUS = 6.35;
 const HOVER_COMMIT_DELAY_S = 0.075;
 const HOVER_CLEAR_DELAY_S = 0.14;
+const BASE_RENDER_PIXEL_RATIO = 1.15;
+const SPLIT_RENDER_PIXEL_RATIO = 1.0;
+const SPLIT_TRANSITION_SECONDS = 0.48;
 
 export default function BrainScene({
   phase,
@@ -205,7 +213,8 @@ export default function BrainScene({
       antialias: true,
       powerPreference: "high-performance",
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.15));
+    let currentPixelRatio = Math.min(window.devicePixelRatio, BASE_RENDER_PIXEL_RATIO);
+    renderer.setPixelRatio(currentPixelRatio);
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = SRGBColorSpace;
     renderer.toneMapping = ACESFilmicToneMapping;
@@ -285,17 +294,19 @@ export default function BrainScene({
     progressRef.current?.(0.01);
     const loader = new GLTFLoader();
     const raycaster = new Raycaster();
+    (raycaster as any).firstHitOnly = true;
     const pointerNdc = new Vector2(2, 2);
     const guideData: BrainGuide = hoverGuide;
     const runtime = {
       left: null as HemisphereRuntime | null,
       right: null as HemisphereRuntime | null,
       fitScale: 1,
+      fitScaleReady: false,
     };
 
     let rafId = 0;
     let disposed = false;
-    const clock = new Clock();
+    const timer = new Timer();
     const orbitCenterLocal = new Vector3();
     const orbitTarget = new Vector3();
     const size = new Vector3();
@@ -329,21 +340,31 @@ export default function BrainScene({
     let lastCalloutSignature = "";
     let lastCalloutRegionSignature = "";
     let calloutsDirty = true;
+    let lastOpen = openRef.current;
+    let splitTransitionUntil = 0;
 
-    const onResize = () => {
+    const applyResize = (pixelRatio = currentPixelRatio) => {
+      currentPixelRatio = pixelRatio;
       const width = container.clientWidth;
       const height = container.clientHeight;
       const viewportWidth = getSceneViewportWidth(width, panelVisibleRef.current);
+      renderer.setPixelRatio(pixelRatio);
       camera.aspect = viewportWidth / Math.max(height, 1);
       camera.updateProjectionMatrix();
-      renderer.setSize(width, height);
+      renderer.setSize(width, height, false);
       renderer.setViewport(0, 0, viewportWidth, height);
       renderer.setScissor(0, 0, viewportWidth, height);
       renderer.setScissorTest(viewportWidth < width);
       calloutsDirty = true;
     };
 
-    const resizeObserver = new ResizeObserver(onResize);
+    const onResize = () => {
+      applyResize(currentPixelRatio);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      onResize();
+    });
     resizeObserver.observe(container);
 
     const domElement = renderer.domElement;
@@ -553,10 +574,8 @@ export default function BrainScene({
           .multiplyScalar(runtime.left.surfaceArea)
           .addScaledVector(runtime.right.surfaceCentroid, runtime.right.surfaceArea)
           .multiplyScalar(1 / Math.max(runtime.left.surfaceArea + runtime.right.surfaceArea, 1));
-        runtime.fitScale = 0.8 / Math.max(size.x, size.y, 1);
-        root.scale.setScalar(
-          runtime.fitScale * phaseScaleFor(phaseRef.current, openRef.current, panelVisibleRef.current),
-        );
+        runtime.fitScale = 0.0153125; // 0.01225 + 25%
+        runtime.fitScaleReady = true;
         root.position.x = phaseOffsetFor(phaseRef.current, panelVisibleRef.current);
         processingProgress = 1;
         reportProgress();
@@ -573,11 +592,21 @@ export default function BrainScene({
     const animate = () => {
       rafId = window.requestAnimationFrame(animate);
 
-      const elapsed = clock.getElapsedTime();
+      timer.update();
+      const delta = Math.min(timer.getDelta(), 0.05);
+      const elapsed = timer.getElapsed();
       const currentPhase = phaseRef.current;
       const currentFrame = frameRef.current;
       const open = openRef.current;
-      const inspectionEnabled = inspectEnabledRef.current;
+      if (open !== lastOpen) {
+        lastOpen = open;
+        splitTransitionUntil = elapsed + SPLIT_TRANSITION_SECONDS;
+        clearHover();
+        calloutsDirty = true;
+      }
+      const splitTransitionActive = elapsed < splitTransitionUntil;
+
+      const inspectionEnabled = inspectEnabledRef.current && !splitTransitionActive;
       const resolvedRegionLookup = buildResolvedRegionLookup(calloutRegionsRef.current ?? [], guideData);
       const activeCalloutRegions =
         panelVisibleRef.current && inspectionEnabled && currentPhase === "complete"
@@ -618,40 +647,55 @@ export default function BrainScene({
       root.position.x = MathUtils.lerp(
         root.position.x,
         targetX,
-        0.05,
+        splitTransitionActive ? 0.18 : 0.08,
       );
-      root.position.y = MathUtils.lerp(
+      root.position.y = MathUtils.damp(
         root.position.y,
         (currentPhase === "complete" ? 0.02 : 0) +
           (currentPhase === "complete" && panelVisible ? 0 : Math.sin(elapsed * 0.55) * 0.035),
-        0.04,
+        splitTransitionActive ? 12 : 6,
+        delta,
       );
+      const currentTargetScale = (runtime.fitScale || 0.0045) * phaseScale;
       root.scale.setScalar(
-        MathUtils.lerp(
-          root.scale.x || runtime.fitScale,
-          runtime.fitScale * phaseScale,
-          0.06,
+        MathUtils.damp(
+          root.scale.x > 0.0001 ? root.scale.x : currentTargetScale,
+          currentTargetScale,
+          splitTransitionActive ? 12 : 6,
+          delta,
         ),
       );
-      presentationGroup.rotation.x = MathUtils.lerp(
+      presentationGroup.rotation.x = MathUtils.damp(
         presentationGroup.rotation.x,
         presentationRotationX,
-        0.08,
+        splitTransitionActive ? 12 : 7,
+        delta,
       );
-      presentationGroup.rotation.y = MathUtils.lerp(
+      presentationGroup.rotation.y = MathUtils.damp(
         presentationGroup.rotation.y,
         presentationRotationY,
-        0.08,
+        splitTransitionActive ? 12 : 7,
+        delta,
       );
-      presentationGroup.rotation.z = MathUtils.lerp(presentationGroup.rotation.z, 0, 0.08);
+      presentationGroup.rotation.z = MathUtils.damp(
+        presentationGroup.rotation.z,
+        0,
+        splitTransitionActive ? 12 : 7,
+        delta,
+      );
 
       orbitTarget.copy(orbitCenterLocal);
       presentationGroup.updateWorldMatrix(true, false);
       presentationGroup.localToWorld(orbitTarget);
-      controls.target.lerp(orbitTarget, 0.12);
+      controls.target.set(
+        MathUtils.damp(controls.target.x, orbitTarget.x, splitTransitionActive ? 14 : 8, delta),
+        MathUtils.damp(controls.target.y, orbitTarget.y, splitTransitionActive ? 14 : 8, delta),
+        MathUtils.damp(controls.target.z, orbitTarget.z, splitTransitionActive ? 14 : 8, delta),
+      );
       controls.autoRotate =
         !hasInteracted &&
         !panelVisible &&
+        !splitTransitionActive &&
         !activeCalloutRegions.length &&
         !pointer.active &&
         !hoveredParcel;
@@ -684,15 +728,15 @@ export default function BrainScene({
           domElement.style.cursor = drag.active ? "grabbing" : "pointer";
           if (signature === lastHoverSignature) {
             hoveredParcel = hover.hoveredParcel;
-            hoverChangeRef.current?.(hover.info);
-          } else if (signature !== pendingHoverSignature) {
-            pendingHover = hover;
-            pendingHoverSignature = signature;
-            pendingHoverSince = elapsed;
-          } else if (pendingHover && elapsed - pendingHoverSince >= HOVER_COMMIT_DELAY_S) {
-            hoveredParcel = pendingHover.hoveredParcel;
+            const tooltip = document.getElementById("brain-hover-tooltip");
+            if (tooltip) {
+              tooltip.style.left = `${hover.info.clientX + 18}px`;
+              tooltip.style.top = `${Math.max(18, hover.info.clientY - 20)}px`;
+            }
+          } else {
+            hoveredParcel = hover.hoveredParcel;
             lastHoverSignature = signature;
-            hoverChangeRef.current?.(pendingHover.info);
+            hoverChangeRef.current?.(hover.info);
           }
         } else if (lastHoverSignature && elapsed - lastHoverHitAt >= HOVER_CLEAR_DELAY_S) {
           clearHover();
@@ -766,7 +810,9 @@ export default function BrainScene({
             currentFrame?.progress ?? 0,
             phaseAge,
             elapsed,
+            delta,
             panelVisible,
+            splitTransitionActive,
             featuredParcels.left,
             hoveredParcel?.side === "left" ? hoveredParcel.parcelId : null,
             scratchColor,
@@ -782,7 +828,9 @@ export default function BrainScene({
             currentFrame?.progress ?? 0,
             phaseAge,
             elapsed,
+            delta,
             panelVisible,
+            splitTransitionActive,
             featuredParcels.right,
             hoveredParcel?.side === "right" ? hoveredParcel.parcelId : null,
             scratchColor,
@@ -864,6 +912,8 @@ async function createHemisphereRuntime(
   const shellGeometry = shellSource.clone();
   shellGeometry.morphAttributes.position = [new BufferAttribute(shellInflatedPositions, 3)];
   shellGeometry.computeVertexNormals();
+  shellGeometry.computeBoundingBox();
+  shellGeometry.computeBoundsTree();
   reportStage(0.64);
 
   const outlineGeometry = shellSource.clone();
@@ -928,6 +978,7 @@ async function createHemisphereRuntime(
 
   const shellMesh = new Mesh(shellGeometry, shellMaterial);
   shellMesh.morphTargetInfluences = [0];
+  shellMesh.raycast = acceleratedRaycast;
   const innerMesh = new Mesh(shellGeometry, innerMaterial);
   innerMesh.morphTargetInfluences = [0];
   const pickMaterial = new MeshBasicMaterial({
@@ -939,8 +990,10 @@ async function createHemisphereRuntime(
   pickMaterial.colorWrite = false;
   const pickMesh = new Mesh(pialMesh.geometry.clone(), pickMaterial);
   pickMesh.layers.set(1);
+  pickMesh.raycast = acceleratedRaycast;
 
   shellGeometry.computeBoundingBox();
+  pickMesh.geometry.computeBoundsTree();
   const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
   const surfaceMetrics = computeSurfaceCentroid(shellGeometry);
 
@@ -948,6 +1001,14 @@ async function createHemisphereRuntime(
   shellMesh.position.copy(pivot).multiplyScalar(-1);
   innerMesh.position.copy(pivot).multiplyScalar(-1);
   pickMesh.position.copy(pivot).multiplyScalar(-1);
+  outlineMesh.matrixAutoUpdate = false;
+  shellMesh.matrixAutoUpdate = false;
+  innerMesh.matrixAutoUpdate = false;
+  pickMesh.matrixAutoUpdate = false;
+  outlineMesh.updateMatrix();
+  shellMesh.updateMatrix();
+  innerMesh.updateMatrix();
+  pickMesh.updateMatrix();
 
   const group = new Group();
   group.position.copy(pivot);
@@ -957,6 +1018,8 @@ async function createHemisphereRuntime(
   group.add(pickMesh);
   if (boundaryMesh) {
     boundaryMesh.position.copy(pivot).multiplyScalar(-1);
+    boundaryMesh.matrixAutoUpdate = false;
+    boundaryMesh.updateMatrix();
     group.add(boundaryMesh);
   }
   reportStage(1);
@@ -998,7 +1061,9 @@ function updateHemisphere(
   frameProgress: number,
   phaseAge: number,
   elapsed: number,
+  delta: number,
   panelVisible: boolean,
+  splitTransitionActive: boolean,
   featuredParcels: Map<number, number>,
   hoveredParcelId: number | null,
   scratchColor: Color,
@@ -1013,32 +1078,64 @@ function updateHemisphere(
   const spreadFactor = getHemisphereSpread(phase, isOpen);
   const depth = getHemisphereDepth(side, phase, isOpen);
   const direction = side === "left" ? -1 : 1;
-  const fanRotation = isOpen ? direction * 1.55 : 0;
-  runtime.group.position.x = MathUtils.lerp(
+  const fanRotation = isOpen ? direction * -1.55 : 0;
+  runtime.group.position.x = MathUtils.damp(
     runtime.group.position.x,
     runtime.basePosition.x * (1 + spreadFactor),
-    0.08,
+    splitTransitionActive ? 16 : 8,
+    delta,
   );
-  runtime.group.position.y = MathUtils.lerp(runtime.group.position.y, runtime.basePosition.y, 0.08);
-  runtime.group.position.z = MathUtils.lerp(
+  runtime.group.position.y = MathUtils.damp(
+    runtime.group.position.y,
+    runtime.basePosition.y,
+    splitTransitionActive ? 16 : 8,
+    delta,
+  );
+  runtime.group.position.z = MathUtils.damp(
     runtime.group.position.z,
     runtime.basePosition.z + depth,
-    0.08,
+    splitTransitionActive ? 16 : 8,
+    delta,
   );
-  runtime.group.rotation.y = MathUtils.lerp(runtime.group.rotation.y, fanRotation, 0.08);
-  runtime.group.rotation.z = MathUtils.lerp(runtime.group.rotation.z, 0, 0.08);
+  runtime.group.rotation.y = MathUtils.damp(
+    runtime.group.rotation.y,
+    fanRotation,
+    splitTransitionActive ? 16 : 8,
+    delta,
+  );
+  runtime.group.rotation.z = MathUtils.damp(
+    runtime.group.rotation.z,
+    0,
+    splitTransitionActive ? 16 : 8,
+    delta,
+  );
 
   const outlineInfluence = runtime.outlineMesh.morphTargetInfluences;
   if (outlineInfluence) {
-    outlineInfluence[0] = MathUtils.lerp(outlineInfluence[0] ?? 0, morphTarget, 0.08);
+    outlineInfluence[0] = MathUtils.damp(
+      outlineInfluence[0] ?? 0,
+      morphTarget,
+      splitTransitionActive ? 16 : 8,
+      delta,
+    );
   }
   const shellInfluence = runtime.shellMesh.morphTargetInfluences;
   if (shellInfluence) {
-    shellInfluence[0] = MathUtils.lerp(shellInfluence[0] ?? 0, morphTarget, 0.08);
+    shellInfluence[0] = MathUtils.damp(
+      shellInfluence[0] ?? 0,
+      morphTarget,
+      splitTransitionActive ? 16 : 8,
+      delta,
+    );
   }
   const innerInfluence = runtime.innerMesh.morphTargetInfluences;
   if (innerInfluence) {
-    innerInfluence[0] = MathUtils.lerp(innerInfluence[0] ?? 0, morphTarget, 0.08);
+    innerInfluence[0] = MathUtils.damp(
+      innerInfluence[0] ?? 0,
+      morphTarget,
+      splitTransitionActive ? 16 : 8,
+      delta,
+    );
   }
 
   outlineMaterial.opacity =
@@ -1612,19 +1709,6 @@ function getSceneViewportWidth(containerWidth: number, panelVisible: boolean) {
 }
 
 function presentationRotationXFor(phase: AnalysisPhase, isOpen: boolean) {
-  if (isOpen) {
-    if (phase === "streaming") {
-      return 0.08;
-    }
-    if (phase === "complete") {
-      return 0.01;
-    }
-    if (phase === "error") {
-      return 0.03;
-    }
-    return 0.06;
-  }
-
   return flatRotationFor(phase);
 }
 
@@ -1739,15 +1823,26 @@ function positionCalloutsForSide(
   const sorted = [...callouts].sort((a, b) => a.anchorY - b.anchorY);
   const cardWidth = 220;
   const margin = 24;
-  const gutter = 28;
+  const gutter = 38;
   const minY = 32;
   const maxY = Math.max(minY, viewportHeight - 164);
-  const minGap = 128;
+  // Each card is ~190-210px tall with description text.
+  // Use 210 so cards never visually overlap.
+  const minGap = 210;
+
+  // If all cards wouldn't fit in the viewport at full minGap, compress
+  // the gap proportionally so they all remain visible.
+  const totalNeeded = sorted.length * minGap;
+  const availableHeight = maxY - minY;
+  const effectiveGap =
+    totalNeeded > availableHeight && sorted.length > 1
+      ? Math.max(80, availableHeight / sorted.length)
+      : minGap;
 
   let previousY = -Infinity;
   return sorted.map((callout) => {
     const preferredY = MathUtils.clamp(callout.anchorY - 48, minY, maxY);
-    const cardY = MathUtils.clamp(Math.max(preferredY, previousY + minGap), minY, maxY);
+    const cardY = MathUtils.clamp(Math.max(preferredY, previousY + effectiveGap), minY, maxY);
     previousY = cardY;
     const cardLeft =
       side === "left"

@@ -1,5 +1,6 @@
 import { createAnalysisSession } from "@/lib/api";
 import { StreamEventSchema, type StreamEvent } from "@/lib/schemas";
+import { openMockStream } from "@/lib/mock-stream";
 
 type StreamHandlers = {
   onEvent: (event: StreamEvent) => void;
@@ -10,6 +11,10 @@ const OPEN_TIMEOUT_MS = 15000;
 const IDLE_TIMEOUT_MS = 180000;
 
 export async function openAnalysisStream(text: string, handlers: StreamHandlers) {
+  if (process.env.NEXT_PUBLIC_MOCK_MODE === "true") {
+    return openMockStream(text, handlers);
+  }
+
   const session = await createAnalysisSession(text);
 
   return new Promise<() => void>((resolve, reject) => {
