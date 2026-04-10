@@ -25,6 +25,7 @@ export type BrainRegionCallout = {
   anchorY: number;
   cardX: number;
   cardY: number;
+  cardWidth: number;
   cardHeight: number;
   connectorY: number;
   align: "left" | "right";

@@ -12,7 +12,7 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
   return (
     <AnimatePresence initial={false}>
       {callouts.map((callout) => {
-        const cardOffsetX = callout.align === "right" ? 0 : -220;
+        const cardOffsetX = callout.align === "right" ? 0 : -callout.cardWidth;
         const lineEndX = callout.cardX;
         const lineEndY = callout.connectorY;
 
@@ -39,8 +39,9 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
             </svg>
 
             <div
-              className="absolute w-[220px] border border-slate-200 bg-white/94 px-4 py-3 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl"
+              className="absolute border border-slate-200 bg-white/94 px-4 py-3 shadow-[0_18px_50px_rgba(15,23,42,0.08)] backdrop-blur-xl"
               style={{
+                width: `${callout.cardWidth}px`,
                 left: `${callout.cardX + cardOffsetX}px`,
                 top: `${callout.cardY}px`,
                 minHeight: `${callout.cardHeight}px`,

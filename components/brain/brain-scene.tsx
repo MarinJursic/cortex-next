@@ -118,6 +118,11 @@ type HoverResolution = {
   hoveredParcel: HoveredParcel;
 };
 
+type ProjectedBrainBounds = {
+  minX: number;
+  maxX: number;
+};
+
 const vertexLookup = lookupJson as VertexLookupAsset;
 const hoverGuide = hoverGuideJson as BrainGuide;
 
@@ -825,8 +830,9 @@ export default function BrainScene({
               const wrapper = document.getElementById(`brain-callout-${callout.key}`);
               const line = document.getElementById(`brain-line-${callout.key}`);
               if (wrapper && wrapper.children.length > 1) {
-                const cardOffsetX = callout.align === "left" ? -220 : 0;
+                const cardOffsetX = callout.align === "left" ? -callout.cardWidth : 0;
                 const card = wrapper.children[1] as HTMLDivElement;
+                card.style.width = `${callout.cardWidth}px`;
                 card.style.left = `${callout.cardX + cardOffsetX}px`;
                 card.style.top = `${callout.cardY}px`;
                 card.style.minHeight = `${callout.cardHeight}px`;
@@ -1878,6 +1884,13 @@ function buildBrainCallouts({
   const projected = new Vector3();
   const leftSide: BrainRegionCallout[] = [];
   const rightSide: BrainRegionCallout[] = [];
+  const brainBounds = estimateProjectedBrainBounds({
+    left,
+    right,
+    camera,
+    viewportWidth,
+    viewportHeight,
+  });
 
   for (const region of regions) {
     const hemisphere = region.hemisphere === "RH" ? "RH" : "LH";
@@ -1915,6 +1928,7 @@ function buildBrainCallouts({
       anchorY,
       cardX: 0,
       cardY: 0,
+      cardWidth: 0,
       cardHeight: 0,
       connectorY: anchorY,
       align: hemisphere === "LH" ? "left" : "right",
@@ -1926,9 +1940,72 @@ function buildBrainCallouts({
     }
   }
 
-  const positionedLeft = positionCalloutsForSide(leftSide, "left", viewportWidth, viewportHeight);
-  const positionedRight = positionCalloutsForSide(rightSide, "right", viewportWidth, viewportHeight);
+  const positionedLeft = positionCalloutsForSide(
+    leftSide,
+    "left",
+    viewportWidth,
+    viewportHeight,
+    brainBounds,
+  );
+  const positionedRight = positionCalloutsForSide(
+    rightSide,
+    "right",
+    viewportWidth,
+    viewportHeight,
+    brainBounds,
+  );
   return [...positionedLeft, ...positionedRight];
+}
+
+function estimateProjectedBrainBounds({
+  left,
+  right,
+  camera,
+  viewportWidth,
+  viewportHeight,
+}: {
+  left: HemisphereRuntime;
+  right: HemisphereRuntime;
+  camera: PerspectiveCamera;
+  viewportWidth: number;
+  viewportHeight: number;
+}) {
+  const worldPoint = new Vector3();
+  const projected = new Vector3();
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let visiblePoints = 0;
+
+  for (const runtime of [left, right]) {
+    for (const centroid of runtime.parcelCentroids.values()) {
+      worldPoint.copy(centroid);
+      runtime.shellMesh.localToWorld(worldPoint);
+      projected.copy(worldPoint).project(camera);
+      if (projected.z > 1.1 || projected.z < -1.1) {
+        continue;
+      }
+      const x = (projected.x * 0.5 + 0.5) * viewportWidth;
+      const y = (-projected.y * 0.5 + 0.5) * viewportHeight;
+      if (y < 0 || y > viewportHeight) {
+        continue;
+      }
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      visiblePoints += 1;
+    }
+  }
+
+  if (!visiblePoints) {
+    return {
+      minX: viewportWidth * 0.34,
+      maxX: viewportWidth * 0.66,
+    };
+  }
+
+  return {
+    minX,
+    maxX,
+  };
 }
 
 function buildResolvedRegionLookup(regions: TopRegion[], guideData: BrainGuide) {
@@ -1949,20 +2026,39 @@ function positionCalloutsForSide(
   side: "left" | "right",
   viewportWidth: number,
   viewportHeight: number,
+  brainBounds: ProjectedBrainBounds,
 ) {
+  const cardWidth = viewportWidth < 920 ? 196 : viewportWidth < 1160 ? 208 : 220;
+  const lineWidthScale = cardWidth / 220;
   const sorted = [...callouts]
     .map((callout) => ({
       callout,
-      cardHeight: estimateCalloutHeight(callout),
+      cardHeight: estimateCalloutHeight(callout, lineWidthScale),
     }))
     .sort((a, b) => a.callout.anchorY - b.callout.anchorY);
-  const cardWidth = 220;
-  const margin = 24;
-  const gutter = 38;
-  const centerGap = 72;
+  const margin = viewportWidth < 920 ? 16 : 24;
   const minY = 32;
-  const stackGap = 18;
-  const centerX = viewportWidth / 2;
+  const stackGap = viewportHeight < 760 ? 16 : 20;
+  const centerGap = viewportWidth < 920 ? 28 : 36;
+  const railGap = viewportWidth < 920 ? 18 : 28;
+  const halfWidth = viewportWidth * 0.5;
+  const minLeftColumnRight = margin + cardWidth;
+  const maxLeftColumnRight = Math.max(minLeftColumnRight, halfWidth - centerGap);
+  const minRightColumnLeft = Math.min(
+    viewportWidth - margin - cardWidth,
+    halfWidth + centerGap,
+  );
+  const maxRightColumnLeft = viewportWidth - margin - cardWidth;
+  const leftColumnRight = MathUtils.clamp(
+    brainBounds.minX - railGap,
+    minLeftColumnRight,
+    maxLeftColumnRight,
+  );
+  const rightColumnLeft = MathUtils.clamp(
+    brainBounds.maxX + railGap,
+    minRightColumnLeft,
+    maxRightColumnLeft,
+  );
 
   const positions = sorted.map(({ callout, cardHeight }) => {
     const preferredTop = callout.anchorY - Math.min(64, 36 + cardHeight * 0.14);
@@ -1991,18 +2087,7 @@ function positionCalloutsForSide(
 
   return sorted.map(({ callout, cardHeight }, index) => {
     const cardY = positions[index];
-    const cardX =
-      side === "left"
-        ? MathUtils.clamp(
-            callout.anchorX - gutter,
-            margin + cardWidth,
-            centerX - centerGap * 0.5,
-          )
-        : MathUtils.clamp(
-            callout.anchorX + gutter,
-            centerX + centerGap * 0.5,
-            viewportWidth - margin - cardWidth,
-          );
+    const cardX = side === "left" ? leftColumnRight : rightColumnLeft;
     const connectorY = MathUtils.clamp(
       callout.anchorY,
       cardY + 36,
@@ -2014,24 +2099,37 @@ function positionCalloutsForSide(
       align: side === "left" ? ("left" as const) : ("right" as const),
       cardX,
       cardY,
+      cardWidth,
       cardHeight,
       connectorY,
     };
   });
 }
 
-function estimateCalloutHeight(callout: BrainRegionCallout) {
-  const titleLines = estimateTextLines(callout.parcelName, 18);
-  const roleLines = estimateTextLines(callout.roleLabel, 24);
-  const systemLines = estimateTextLines(callout.systemLabel, 20);
-  const bodyLines = estimateTextLines(callout.roleDescription, 28);
+function estimateCalloutHeight(callout: BrainRegionCallout, lineWidthScale: number) {
+  const titleLines = estimateTextLines(
+    callout.parcelName,
+    Math.max(14, Math.round(18 * lineWidthScale)),
+  );
+  const roleLines = estimateTextLines(
+    callout.roleLabel,
+    Math.max(18, Math.round(24 * lineWidthScale)),
+  );
+  const systemLines = estimateTextLines(
+    callout.systemLabel,
+    Math.max(16, Math.round(20 * lineWidthScale)),
+  );
+  const bodyLines = estimateTextLines(
+    callout.roleDescription,
+    Math.max(22, Math.round(28 * lineWidthScale)),
+  );
   return Math.max(
-    182,
-    96 +
-      titleLines * 20 +
-      Math.max(0, roleLines - 1) * 16 +
-      Math.max(0, systemLines - 1) * 16 +
-      bodyLines * 20,
+    196,
+    112 +
+      titleLines * 22 +
+      Math.max(0, roleLines - 1) * 18 +
+      Math.max(0, systemLines - 1) * 18 +
+      bodyLines * 22,
   );
 }
 
