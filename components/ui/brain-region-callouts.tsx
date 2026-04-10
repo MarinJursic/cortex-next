@@ -14,7 +14,7 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
       {callouts.map((callout) => {
         const cardOffsetX = callout.align === "right" ? 0 : -220;
         const lineEndX = callout.cardX;
-        const lineEndY = callout.cardY + 48;
+        const lineEndY = callout.connectorY;
 
         return (
           <motion.div
@@ -43,6 +43,7 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
               style={{
                 left: `${callout.cardX + cardOffsetX}px`,
                 top: `${callout.cardY}px`,
+                minHeight: `${callout.cardHeight}px`,
               }}
             >
               <div className="flex items-center justify-between gap-4 text-[10px] uppercase tracking-[0.28em] text-slate-400">

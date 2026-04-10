@@ -829,12 +829,13 @@ export default function BrainScene({
                 const card = wrapper.children[1] as HTMLDivElement;
                 card.style.left = `${callout.cardX + cardOffsetX}px`;
                 card.style.top = `${callout.cardY}px`;
+                card.style.minHeight = `${callout.cardHeight}px`;
               }
               if (line) {
                 line.setAttribute("x1", String(callout.anchorX));
                 line.setAttribute("y1", String(callout.anchorY));
                 line.setAttribute("x2", String(callout.cardX));
-                line.setAttribute("y2", String(callout.cardY + 48));
+                line.setAttribute("y2", String(callout.connectorY));
               }
             }
           }
@@ -1914,6 +1915,8 @@ function buildBrainCallouts({
       anchorY,
       cardX: 0,
       cardY: 0,
+      cardHeight: 0,
+      connectorY: anchorY,
       align: hemisphere === "LH" ? "left" : "right",
     };
     if (hemisphere === "RH") {
@@ -1947,52 +1950,93 @@ function positionCalloutsForSide(
   viewportWidth: number,
   viewportHeight: number,
 ) {
-  const sorted = [...callouts].sort((a, b) => a.anchorY - b.anchorY);
+  const sorted = [...callouts]
+    .map((callout) => ({
+      callout,
+      cardHeight: estimateCalloutHeight(callout),
+    }))
+    .sort((a, b) => a.callout.anchorY - b.callout.anchorY);
   const cardWidth = 220;
   const margin = 24;
   const gutter = 38;
+  const centerGap = 72;
   const minY = 32;
-  const maxY = Math.max(minY, viewportHeight - 164);
-  const minGap = 210;
+  const stackGap = 18;
+  const centerX = viewportWidth / 2;
 
-  const positions = sorted.map((c) => MathUtils.clamp(c.anchorY - 48, minY, maxY));
+  const positions = sorted.map(({ callout, cardHeight }) => {
+    const preferredTop = callout.anchorY - Math.min(64, 36 + cardHeight * 0.14);
+    const maxTop = Math.max(minY, viewportHeight - margin - cardHeight);
+    return MathUtils.clamp(preferredTop, minY, maxTop);
+  });
 
-  for (let iter = 0; iter < 15; iter++) {
-    for (let i = 0; i < positions.length - 1; i++) {
-      const diff = positions[i + 1] - positions[i];
-      if (diff < minGap) {
-        const overlap = minGap - diff;
-        positions[i] -= overlap * 0.5;
-        positions[i + 1] += overlap * 0.5;
+  for (let iter = 0; iter < 4; iter += 1) {
+    for (let i = 1; i < positions.length; i += 1) {
+      const minimumTop = positions[i - 1] + sorted[i - 1].cardHeight + stackGap;
+      if (positions[i] < minimumTop) {
+        positions[i] = minimumTop;
       }
     }
-    for (let i = 0; i < positions.length; i++) {
-      positions[i] = MathUtils.clamp(positions[i], minY, maxY);
+    for (let i = positions.length - 1; i >= 0; i -= 1) {
+      const maxTop = Math.max(minY, viewportHeight - margin - sorted[i].cardHeight);
+      positions[i] = MathUtils.clamp(positions[i], minY, maxTop);
+      if (i > 0) {
+        positions[i - 1] = Math.min(
+          positions[i - 1],
+          positions[i] - sorted[i - 1].cardHeight - stackGap,
+        );
+      }
     }
   }
 
-  return sorted.map((callout, index) => {
+  return sorted.map(({ callout, cardHeight }, index) => {
     const cardY = positions[index];
     const cardX =
       side === "left"
         ? MathUtils.clamp(
             callout.anchorX - gutter,
             margin + cardWidth,
-            viewportWidth / 2,
+            centerX - centerGap * 0.5,
           )
         : MathUtils.clamp(
             callout.anchorX + gutter,
-            viewportWidth / 2,
+            centerX + centerGap * 0.5,
             viewportWidth - margin - cardWidth,
           );
+    const connectorY = MathUtils.clamp(
+      callout.anchorY,
+      cardY + 36,
+      cardY + Math.max(36, cardHeight - 36),
+    );
 
     return {
       ...callout,
       align: side === "left" ? ("left" as const) : ("right" as const),
       cardX,
       cardY,
+      cardHeight,
+      connectorY,
     };
   });
+}
+
+function estimateCalloutHeight(callout: BrainRegionCallout) {
+  const titleLines = estimateTextLines(callout.parcelName, 18);
+  const roleLines = estimateTextLines(callout.roleLabel, 24);
+  const systemLines = estimateTextLines(callout.systemLabel, 20);
+  const bodyLines = estimateTextLines(callout.roleDescription, 28);
+  return Math.max(
+    182,
+    96 +
+      titleLines * 20 +
+      Math.max(0, roleLines - 1) * 16 +
+      Math.max(0, systemLines - 1) * 16 +
+      bodyLines * 20,
+  );
+}
+
+function estimateTextLines(text: string, charactersPerLine: number) {
+  return Math.max(1, Math.ceil(text.trim().length / charactersPerLine));
 }
 
 function buildFeaturedParcelLookup(regions: TopRegion[], guideData: BrainGuide) {
