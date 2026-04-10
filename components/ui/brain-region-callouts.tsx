@@ -18,6 +18,7 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
 
         return (
           <motion.div
+            id={`brain-callout-${callout.key}`}
             key={callout.key}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -27,6 +28,7 @@ export function BrainRegionCallouts({ callouts }: BrainRegionCalloutsProps) {
           >
             <svg className="absolute inset-0 h-full w-full overflow-visible">
               <line
+                id={`brain-line-${callout.key}`}
                 x1={callout.anchorX}
                 y1={callout.anchorY}
                 x2={lineEndX}

@@ -579,6 +579,10 @@ export default function BrainScene({
         root.position.x = phaseOffsetFor(phaseRef.current, panelVisibleRef.current);
         processingProgress = 1;
         reportProgress();
+        
+        // Force pre-compile all materials instantly to bypass WebGL compilation stutter on first transition
+        renderer.compile(scene, camera);
+
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             reportReady();
@@ -779,7 +783,22 @@ export default function BrainScene({
             lastCalloutSignature = signature;
             calloutsChangeRef.current?.(callouts);
           } else if (calloutsDirty) {
-            calloutsChangeRef.current?.(callouts);
+            for (const callout of callouts) {
+              const wrapper = document.getElementById(`brain-callout-${callout.key}`);
+              const line = document.getElementById(`brain-line-${callout.key}`);
+              if (wrapper && wrapper.children.length > 1) {
+                const cardOffsetX = callout.align === "left" ? -220 : 0;
+                const card = wrapper.children[1] as HTMLDivElement;
+                card.style.left = `${callout.cardX + cardOffsetX}px`;
+                card.style.top = `${callout.cardY}px`;
+              }
+              if (line) {
+                line.setAttribute("x1", String(callout.anchorX));
+                line.setAttribute("y1", String(callout.anchorY));
+                line.setAttribute("x2", String(callout.cardX));
+                line.setAttribute("y2", String(callout.cardY + 48));
+              }
+            }
           }
           lastCalloutRegionSignature = regionSignature;
           calloutsDirty = false;
@@ -1078,7 +1097,7 @@ function updateHemisphere(
   const spreadFactor = getHemisphereSpread(phase, isOpen);
   const depth = getHemisphereDepth(side, phase, isOpen);
   const direction = side === "left" ? -1 : 1;
-  const fanRotation = isOpen ? direction * -1.55 : 0;
+  const fanRotation = isOpen ? direction * 0.35 : 0;
   runtime.group.position.x = MathUtils.damp(
     runtime.group.position.x,
     runtime.basePosition.x * (1 + spreadFactor),
