@@ -82,6 +82,7 @@ type VertexLookupAsset = {
 
 type HemisphereRuntime = {
   group: Group;
+  hingeGroup: Group;
   basePosition: Vector3;
   surfaceCentroid: Vector3;
   surfaceArea: number;
@@ -105,6 +106,7 @@ type HemisphereRuntime = {
   vertexCrowns: Float32Array;
   vertexDepths: Float32Array;
   vertexCount: number;
+  splitOffset: number;
 };
 
 type HoveredParcel = {
@@ -148,11 +150,18 @@ const YELLOW = new Color("#fff45d");
 const ORANGE = new Color("#ff9529");
 const RED = new Color("#ff4d16");
 const ORBIT_RADIUS = 6.35;
-const HOVER_COMMIT_DELAY_S = 0.075;
 const HOVER_CLEAR_DELAY_S = 0.14;
 const BASE_RENDER_PIXEL_RATIO = 1.15;
-const SPLIT_RENDER_PIXEL_RATIO = 1.0;
-const SPLIT_TRANSITION_SECONDS = 0.48;
+const SPLIT_RENDER_PIXEL_RATIO = 0.94;
+const SPLIT_TRANSITION_RENDER_PIXEL_RATIO = 0.82;
+const SPLIT_TRANSITION_SECONDS = 0.9;
+const DEFAULT_COLOR_UPDATE_INTERVAL_S = 1 / 36;
+const INSPECT_COLOR_UPDATE_INTERVAL_S = 1 / 18;
+const SPLIT_POSITION_LERP = 0.055;
+const SPLIT_SCENE_DAMP = 5.5;
+const SPLIT_CONTROLS_DAMP = 6;
+const SPLIT_HEMISPHERE_DAMP = 6;
+const SPLIT_GAP_MULTIPLIER = 1.1;
 
 export default function BrainScene({
   phase,
@@ -270,7 +279,7 @@ export default function BrainScene({
     root.position.set(0, -0.02, 0);
 
     const presentationGroup = new Group();
-    presentationGroup.rotation.x = presentationRotationXFor(phaseRef.current, openRef.current);
+    presentationGroup.rotation.x = presentationRotationXFor(phaseRef.current);
     presentationGroup.rotation.y = presentationRotationYFor();
     root.add(presentationGroup);
     scene.add(root);
@@ -293,8 +302,8 @@ export default function BrainScene({
     };
     progressRef.current?.(0.01);
     const loader = new GLTFLoader();
-    const raycaster = new Raycaster();
-    (raycaster as any).firstHitOnly = true;
+    const raycaster = new Raycaster() as Raycaster & { firstHitOnly?: boolean };
+    raycaster.firstHitOnly = true;
     const pointerNdc = new Vector2(2, 2);
     const guideData: BrainGuide = hoverGuide;
     const runtime = {
@@ -323,9 +332,6 @@ export default function BrainScene({
       clientY: 0,
     };
     let hoveredParcel: HoveredParcel | null = null;
-    let pendingHover: HoverResolution | null = null;
-    let pendingHoverSignature = "";
-    let pendingHoverSince = 0;
     let lastHoverHitAt = -Infinity;
 
     let hasInteracted = false;
@@ -375,8 +381,6 @@ export default function BrainScene({
       pointer.active = false;
       pointerNdc.set(2, 2);
       hoveredParcel = null;
-      pendingHover = null;
-      pendingHoverSignature = "";
       hoverDirty = false;
       if (lastHoverSignature) {
         lastHoverSignature = "";
@@ -609,6 +613,14 @@ export default function BrainScene({
         calloutsDirty = true;
       }
       const splitTransitionActive = elapsed < splitTransitionUntil;
+      const targetPixelRatio = getRenderPixelRatio(
+        window.devicePixelRatio,
+        open,
+        splitTransitionActive,
+      );
+      if (Math.abs(targetPixelRatio - currentPixelRatio) > 0.015) {
+        applyResize(targetPixelRatio);
+      }
 
       const inspectionEnabled = inspectEnabledRef.current && !splitTransitionActive;
       const resolvedRegionLookup = buildResolvedRegionLookup(calloutRegionsRef.current ?? [], guideData);
@@ -634,7 +646,7 @@ export default function BrainScene({
       const panelVisible = panelVisibleRef.current;
       const phaseScale = phaseScaleFor(currentPhase, open, panelVisible);
       const targetX = phaseOffsetFor(currentPhase, panelVisible);
-      const presentationRotationX = presentationRotationXFor(currentPhase, open);
+      const presentationRotationX = presentationRotationXFor(currentPhase);
       const presentationRotationY = presentationRotationYFor();
       const viewportWidth = getSceneViewportWidth(container.clientWidth, panelVisible);
       const viewportHeight = container.clientHeight;
@@ -651,13 +663,13 @@ export default function BrainScene({
       root.position.x = MathUtils.lerp(
         root.position.x,
         targetX,
-        splitTransitionActive ? 0.18 : 0.08,
+        splitTransitionActive ? SPLIT_POSITION_LERP : 0.08,
       );
       root.position.y = MathUtils.damp(
         root.position.y,
         (currentPhase === "complete" ? 0.02 : 0) +
           (currentPhase === "complete" && panelVisible ? 0 : Math.sin(elapsed * 0.55) * 0.035),
-        splitTransitionActive ? 12 : 6,
+        splitTransitionActive ? SPLIT_SCENE_DAMP : 6,
         delta,
       );
       const currentTargetScale = (runtime.fitScale || 0.0045) * phaseScale;
@@ -665,26 +677,26 @@ export default function BrainScene({
         MathUtils.damp(
           root.scale.x > 0.0001 ? root.scale.x : currentTargetScale,
           currentTargetScale,
-          splitTransitionActive ? 12 : 6,
+          splitTransitionActive ? SPLIT_SCENE_DAMP : 6,
           delta,
         ),
       );
       presentationGroup.rotation.x = MathUtils.damp(
         presentationGroup.rotation.x,
         presentationRotationX,
-        splitTransitionActive ? 12 : 7,
+        splitTransitionActive ? SPLIT_SCENE_DAMP : 7,
         delta,
       );
       presentationGroup.rotation.y = MathUtils.damp(
         presentationGroup.rotation.y,
         presentationRotationY,
-        splitTransitionActive ? 12 : 7,
+        splitTransitionActive ? SPLIT_SCENE_DAMP : 7,
         delta,
       );
       presentationGroup.rotation.z = MathUtils.damp(
         presentationGroup.rotation.z,
         0,
-        splitTransitionActive ? 12 : 7,
+        splitTransitionActive ? SPLIT_SCENE_DAMP : 7,
         delta,
       );
 
@@ -692,9 +704,9 @@ export default function BrainScene({
       presentationGroup.updateWorldMatrix(true, false);
       presentationGroup.localToWorld(orbitTarget);
       controls.target.set(
-        MathUtils.damp(controls.target.x, orbitTarget.x, splitTransitionActive ? 14 : 8, delta),
-        MathUtils.damp(controls.target.y, orbitTarget.y, splitTransitionActive ? 14 : 8, delta),
-        MathUtils.damp(controls.target.z, orbitTarget.z, splitTransitionActive ? 14 : 8, delta),
+        MathUtils.damp(controls.target.x, orbitTarget.x, splitTransitionActive ? SPLIT_CONTROLS_DAMP : 8, delta),
+        MathUtils.damp(controls.target.y, orbitTarget.y, splitTransitionActive ? SPLIT_CONTROLS_DAMP : 8, delta),
+        MathUtils.damp(controls.target.z, orbitTarget.z, splitTransitionActive ? SPLIT_CONTROLS_DAMP : 8, delta),
       );
       controls.autoRotate =
         !hasInteracted &&
@@ -705,6 +717,32 @@ export default function BrainScene({
         !hoveredParcel;
       controls.autoRotateSpeed = currentPhase === "streaming" ? 1.1 : 0.55;
       controls.update();
+
+      if (runtime.left) {
+        updateHemispherePose(
+          runtime.left,
+          "left",
+          currentPhase,
+          open,
+          delta,
+          panelVisible,
+          splitTransitionActive,
+          hoveredParcel?.side === "left" ? hoveredParcel.parcelId : null,
+        );
+      }
+      if (runtime.right) {
+        updateHemispherePose(
+          runtime.right,
+          "right",
+          currentPhase,
+          open,
+          delta,
+          panelVisible,
+          splitTransitionActive,
+          hoveredParcel?.side === "right" ? hoveredParcel.parcelId : null,
+        );
+      }
+      presentationGroup.updateWorldMatrix(false, true);
 
       if (
         inspectionEnabled &&
@@ -812,44 +850,44 @@ export default function BrainScene({
 
       const hoveredKey = hoveredParcel ? `${hoveredParcel.side}:${hoveredParcel.parcelId}` : "";
       const frameIndex = currentFrame?.frame_index ?? -1;
+      const colorUpdateInterval = getColorUpdateInterval(
+        currentPhase,
+        panelVisible,
+        open,
+        splitTransitionActive,
+      );
       const shouldUpdateColors =
-        elapsed - lastColorUpdateAt >= 1 / 36 ||
+        elapsed - lastColorUpdateAt >= colorUpdateInterval ||
         currentPhase !== lastColorPhase ||
         frameIndex !== lastColorFrameIndex ||
         hoveredKey !== lastColorHoverKey;
 
       if (shouldUpdateColors) {
         if (runtime.left) {
-          updateHemisphere(
+          updateHemisphereColors(
             runtime.left,
             "left",
             currentPhase,
-            open,
             currentFrame?.activity_lh ?? null,
             currentFrame?.progress ?? 0,
             phaseAge,
             elapsed,
-            delta,
             panelVisible,
-            splitTransitionActive,
             featuredParcels.left,
             hoveredParcel?.side === "left" ? hoveredParcel.parcelId : null,
             scratchColor,
           );
         }
         if (runtime.right) {
-          updateHemisphere(
+          updateHemisphereColors(
             runtime.right,
             "right",
             currentPhase,
-            open,
             currentFrame?.activity_rh ?? null,
             currentFrame?.progress ?? 0,
             phaseAge,
             elapsed,
-            delta,
             panelVisible,
-            splitTransitionActive,
             featuredParcels.right,
             hoveredParcel?.side === "right" ? hoveredParcel.parcelId : null,
             scratchColor,
@@ -1010,16 +1048,23 @@ async function createHemisphereRuntime(
   const pickMesh = new Mesh(pialMesh.geometry.clone(), pickMaterial);
   pickMesh.layers.set(1);
   pickMesh.raycast = acceleratedRaycast;
+  // Keep the picking surface in the scene graph for transforms and raycasts, but never render it.
+  pickMesh.visible = false;
 
   shellGeometry.computeBoundingBox();
   pickMesh.geometry.computeBoundsTree();
-  const pivot = shellGeometry.boundingBox?.getCenter(new Vector3()) ?? new Vector3();
+  const bounds = shellGeometry.boundingBox?.clone() ?? new Box3();
+  const boundsSize = bounds.getSize(new Vector3());
+  const centerPivot = bounds.getCenter(new Vector3());
+  const hingePivot = centerPivot.clone();
+  hingePivot.x = side === "left" ? bounds.max.x : bounds.min.x;
   const surfaceMetrics = computeSurfaceCentroid(shellGeometry);
+  const splitOffset = Math.max(boundsSize.y * 0.46, boundsSize.x * 1.15) * SPLIT_GAP_MULTIPLIER;
 
-  outlineMesh.position.copy(pivot).multiplyScalar(-1);
-  shellMesh.position.copy(pivot).multiplyScalar(-1);
-  innerMesh.position.copy(pivot).multiplyScalar(-1);
-  pickMesh.position.copy(pivot).multiplyScalar(-1);
+  outlineMesh.position.copy(hingePivot).multiplyScalar(-1);
+  shellMesh.position.copy(hingePivot).multiplyScalar(-1);
+  innerMesh.position.copy(hingePivot).multiplyScalar(-1);
+  pickMesh.position.copy(hingePivot).multiplyScalar(-1);
   outlineMesh.matrixAutoUpdate = false;
   shellMesh.matrixAutoUpdate = false;
   innerMesh.matrixAutoUpdate = false;
@@ -1030,22 +1075,26 @@ async function createHemisphereRuntime(
   pickMesh.updateMatrix();
 
   const group = new Group();
-  group.position.copy(pivot);
-  group.add(outlineMesh);
-  group.add(innerMesh);
-  group.add(shellMesh);
-  group.add(pickMesh);
+  group.position.copy(centerPivot);
+  const hingeGroup = new Group();
+  hingeGroup.position.copy(hingePivot).sub(centerPivot);
+  hingeGroup.add(outlineMesh);
+  hingeGroup.add(innerMesh);
+  hingeGroup.add(shellMesh);
+  hingeGroup.add(pickMesh);
   if (boundaryMesh) {
-    boundaryMesh.position.copy(pivot).multiplyScalar(-1);
+    boundaryMesh.position.copy(hingePivot).multiplyScalar(-1);
     boundaryMesh.matrixAutoUpdate = false;
     boundaryMesh.updateMatrix();
-    group.add(boundaryMesh);
+    hingeGroup.add(boundaryMesh);
   }
+  group.add(hingeGroup);
   reportStage(1);
 
   return {
     group,
-    basePosition: pivot.clone(),
+    hingeGroup,
+    basePosition: centerPivot.clone(),
     surfaceCentroid: surfaceMetrics.centroid,
     surfaceArea: surfaceMetrics.area,
     outlineMesh,
@@ -1068,64 +1117,58 @@ async function createHemisphereRuntime(
     vertexCrowns,
     vertexDepths,
     vertexCount,
+    splitOffset,
   };
 }
 
-function updateHemisphere(
+function updateHemispherePose(
   runtime: HemisphereRuntime,
   side: HemisphereId,
   phase: AnalysisPhase,
   isOpen: boolean,
-  activations: number[] | null,
-  frameProgress: number,
-  phaseAge: number,
-  elapsed: number,
   delta: number,
   panelVisible: boolean,
   splitTransitionActive: boolean,
-  featuredParcels: Map<number, number>,
   hoveredParcelId: number | null,
-  scratchColor: Color,
 ) {
   const outlineMaterial = runtime.outlineMesh.material as MeshBasicMaterial;
   const shellMaterial = runtime.shellMesh.material as MeshStandardMaterial;
   const innerMaterial = runtime.innerMesh.material as MeshStandardMaterial;
-  const shellColorAttribute = runtime.shellColorAttribute;
   const boundaryMaterial = runtime.boundaryMesh?.material as LineBasicMaterial | undefined;
 
   const morphTarget = getMorphTarget(phase);
   const spreadFactor = getHemisphereSpread(phase, isOpen);
   const depth = getHemisphereDepth(side, phase, isOpen);
+  const fanRotation = getHemisphereFanRotation(side, isOpen);
   const direction = side === "left" ? -1 : 1;
-  const fanRotation = isOpen ? direction * 0.35 : 0;
   runtime.group.position.x = MathUtils.damp(
     runtime.group.position.x,
-    runtime.basePosition.x * (1 + spreadFactor),
-    splitTransitionActive ? 16 : 8,
+    runtime.basePosition.x + runtime.basePosition.x * spreadFactor + direction * getHemisphereSplitOffset(runtime, isOpen),
+    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
     delta,
   );
   runtime.group.position.y = MathUtils.damp(
     runtime.group.position.y,
     runtime.basePosition.y,
-    splitTransitionActive ? 16 : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
     delta,
   );
   runtime.group.position.z = MathUtils.damp(
     runtime.group.position.z,
     runtime.basePosition.z + depth,
-    splitTransitionActive ? 16 : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
     delta,
   );
-  runtime.group.rotation.y = MathUtils.damp(
-    runtime.group.rotation.y,
-    fanRotation,
-    splitTransitionActive ? 16 : 8,
-    delta,
-  );
-  runtime.group.rotation.z = MathUtils.damp(
-    runtime.group.rotation.z,
+  runtime.hingeGroup.rotation.y = MathUtils.damp(
+    runtime.hingeGroup.rotation.y,
     0,
-    splitTransitionActive ? 16 : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    delta,
+  );
+  runtime.hingeGroup.rotation.z = MathUtils.damp(
+    runtime.hingeGroup.rotation.z,
+    fanRotation,
+    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
     delta,
   );
 
@@ -1134,7 +1177,7 @@ function updateHemisphere(
     outlineInfluence[0] = MathUtils.damp(
       outlineInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? 16 : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
       delta,
     );
   }
@@ -1143,7 +1186,7 @@ function updateHemisphere(
     shellInfluence[0] = MathUtils.damp(
       shellInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? 16 : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
       delta,
     );
   }
@@ -1152,14 +1195,17 @@ function updateHemisphere(
     innerInfluence[0] = MathUtils.damp(
       innerInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? 16 : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
       delta,
     );
   }
 
   outlineMaterial.opacity =
     phase === "complete" ? 0.085 : phase === "streaming" ? 0.11 : phase === "preparing" ? 0.11 : 0.095;
-  runtime.innerMesh.visible = isOpen;
+  runtime.innerMesh.visible = isOpen || splitTransitionActive;
+  if (runtime.boundaryMesh) {
+    runtime.boundaryMesh.visible = panelVisible && !splitTransitionActive;
+  }
   if (boundaryMaterial) {
     boundaryMaterial.opacity = hoveredParcelId !== null ? 0.7 : phase === "complete" ? 0.52 : 0.4;
   }
@@ -1181,7 +1227,22 @@ function updateHemisphere(
             ? 0.016
             : 0.012
       : 0;
+}
 
+function updateHemisphereColors(
+  runtime: HemisphereRuntime,
+  side: HemisphereId,
+  phase: AnalysisPhase,
+  activations: number[] | null,
+  frameProgress: number,
+  phaseAge: number,
+  elapsed: number,
+  panelVisible: boolean,
+  featuredParcels: Map<number, number>,
+  hoveredParcelId: number | null,
+  scratchColor: Color,
+) {
+  const shellColorAttribute = runtime.shellColorAttribute;
   const colors = runtime.shellColors;
   const smoothedFrameProgress = MathUtils.smootherstep(frameProgress, 0, 1);
   const completionReveal = MathUtils.smootherstep(Math.min(phaseAge / 1.18, 1), 0, 1);
@@ -1674,13 +1735,7 @@ function getMorphTarget(phase: AnalysisPhase) {
 function getHemisphereSpread(phase: AnalysisPhase, isOpen: boolean) {
   const baseSpread =
     phase === "streaming" ? 0.02 : phase === "complete" ? 0.01 : phase === "preparing" ? 0.005 : 0;
-  const interactiveSpread = isOpen
-    ? phase === "complete"
-      ? 0.95
-      : phase === "streaming"
-        ? 1.05
-        : 0.72
-    : 0;
+  const interactiveSpread = isOpen ? 0.04 : 0;
 
   return baseSpread + interactiveSpread;
 }
@@ -1693,12 +1748,31 @@ function getHemisphereDepth(side: HemisphereId, phase: AnalysisPhase, isOpen: bo
   return 0;
 }
 
+function getHemisphereFanRotation(side: HemisphereId, isOpen: boolean) {
+  if (!isOpen) {
+    return 0;
+  }
+
+  // The presentation group already tips the cortex nearly flat. Fan around local Z so the medial walls
+  // actually yaw toward the camera instead of spinning in screen-space around the view axis.
+  const direction = side === "left" ? -1 : 1;
+  return direction * -(Math.PI / 2);
+}
+
+function getHemisphereSplitOffset(runtime: HemisphereRuntime, isOpen: boolean) {
+  if (!isOpen) {
+    return 0;
+  }
+
+  return runtime.splitOffset;
+}
+
 function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean, panelVisible: boolean) {
   if (phase === "complete") {
     if (!panelVisible) {
-      return isOpen ? 0.72 : 0.98;
+      return isOpen ? 0.56 : 0.98;
     }
-    return isOpen ? 0.64 : 0.9;
+    return isOpen ? 0.46 : 0.9;
   }
   if (phase === "streaming") {
     return isOpen ? 0.7 : 0.95;
@@ -1711,6 +1785,36 @@ function phaseOffsetFor(phase: AnalysisPhase, panelVisible: boolean) {
     return 0;
   }
   return 0;
+}
+
+function getRenderPixelRatio(
+  devicePixelRatio: number,
+  isOpen: boolean,
+  splitTransitionActive: boolean,
+) {
+  const maxRatio = splitTransitionActive
+    ? SPLIT_TRANSITION_RENDER_PIXEL_RATIO
+    : isOpen
+      ? SPLIT_RENDER_PIXEL_RATIO
+      : BASE_RENDER_PIXEL_RATIO;
+  return Math.min(devicePixelRatio, maxRatio);
+}
+
+function getColorUpdateInterval(
+  phase: AnalysisPhase,
+  panelVisible: boolean,
+  isOpen: boolean,
+  splitTransitionActive: boolean,
+) {
+  if (splitTransitionActive) {
+    return Number.POSITIVE_INFINITY;
+  }
+
+  if (phase === "complete" && panelVisible) {
+    return isOpen ? INSPECT_COLOR_UPDATE_INTERVAL_S : DEFAULT_COLOR_UPDATE_INTERVAL_S;
+  }
+
+  return DEFAULT_COLOR_UPDATE_INTERVAL_S;
 }
 
 function getSceneViewportWidth(containerWidth: number, panelVisible: boolean) {
@@ -1727,25 +1831,25 @@ function getSceneViewportWidth(containerWidth: number, panelVisible: boolean) {
   return Math.max(containerWidth - (panelWidth + panelRightOffset), containerWidth * 0.5);
 }
 
-function presentationRotationXFor(phase: AnalysisPhase, isOpen: boolean) {
+function presentationRotationXFor(phase: AnalysisPhase) {
   return flatRotationFor(phase);
 }
 
 function presentationRotationYFor() {
-  return 0;
+  return Math.PI;
 }
 
 function flatRotationFor(phase: AnalysisPhase) {
   if (phase === "streaming") {
-    return -1.56;
+    return 1.56;
   }
   if (phase === "complete") {
-    return -1.53;
+    return 1.53;
   }
   if (phase === "error") {
-    return -1.53;
+    return 1.53;
   }
-  return -1.54;
+  return 1.54;
 }
 
 function buildBrainCallouts({
