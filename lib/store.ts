@@ -1,5 +1,6 @@
 import { create } from "zustand";
 
+import type { BrainHoverInfo } from "@/lib/brain-inspection";
 import type { AnalysisSummary, FrameEvent, StreamEvent } from "@/lib/schemas";
 
 export type AnalysisPhase = "idle" | "connecting" | "preparing" | "streaming" | "complete" | "error";
@@ -13,9 +14,11 @@ type CortexState = {
   latestFrame: FrameEvent | null;
   summary: AnalysisSummary | null;
   errorMessage: string | null;
+  hoverInfo: BrainHoverInfo | null;
   begin: (prompt: string) => void;
   applyEvent: (event: StreamEvent) => void;
   fail: (message: string) => void;
+  setHoverInfo: (hoverInfo: BrainHoverInfo | null) => void;
   reset: () => void;
 };
 
@@ -28,6 +31,7 @@ const initialState = {
   latestFrame: null as FrameEvent | null,
   summary: null as AnalysisSummary | null,
   errorMessage: null as string | null,
+  hoverInfo: null as BrainHoverInfo | null,
 };
 
 export const useCortexStore = create<CortexState>((set) => ({
@@ -121,5 +125,6 @@ export const useCortexStore = create<CortexState>((set) => ({
       errorMessage: message,
       statusText: "The analysis stream failed.",
     })),
+  setHoverInfo: (hoverInfo) => set((state) => ({ ...state, hoverInfo })),
   reset: () => set(initialState),
 }));

@@ -12,7 +12,7 @@ import { BrainSplitSwitch } from "@/components/ui/brain-split-switch";
 import { LoadingCurtain } from "@/components/ui/loading-curtain";
 import { PromptComposer } from "@/components/ui/prompt-composer";
 import { ScorePanel } from "@/components/ui/score-panel";
-import type { BrainHoverInfo, BrainRegionCallout } from "@/lib/brain-inspection";
+import type { BrainRegionCallout } from "@/lib/brain-inspection";
 import { openAnalysisStream } from "@/lib/analysis-stream";
 import { useCortexStore } from "@/lib/store";
 
@@ -26,7 +26,6 @@ export function CortexApp() {
   const [displayLoaderProgress, setDisplayLoaderProgress] = useState(0);
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [resultsVisible, setResultsVisible] = useState(false);
-  const [hoverInfo, setHoverInfo] = useState<BrainHoverInfo | null>(null);
   const [callouts, setCallouts] = useState<BrainRegionCallout[]>([]);
   const disconnectRef = useRef<(() => void) | null>(null);
   const loaderDismissQueuedRef = useRef(false);
@@ -40,6 +39,7 @@ export function CortexApp() {
   const begin = useCortexStore((state) => state.begin);
   const applyEvent = useCortexStore((state) => state.applyEvent);
   const fail = useCortexStore((state) => state.fail);
+  const setHoverInfo = useCortexStore((state) => state.setHoverInfo);
   const reset = useCortexStore((state) => state.reset);
 
   const deferredSummary = useDeferredValue(summary);
@@ -125,6 +125,12 @@ export function CortexApp() {
       return () => window.clearTimeout(timeoutId);
     }
   }, [phase, summary]);
+
+  useEffect(() => {
+    if (!inspectionEnabled) {
+      setHoverInfo(null);
+    }
+  }, [inspectionEnabled, setHoverInfo]);
 
   function handleSubmit(text: string) {
     disconnectRef.current?.();
@@ -246,7 +252,7 @@ export function CortexApp() {
         phase={phase}
       />
       {inspectionEnabled ? <BrainRegionCallouts callouts={callouts} /> : null}
-      {inspectionEnabled ? <BrainHoverTooltip hoverInfo={hoverInfo} /> : null}
+      {inspectionEnabled ? <BrainHoverTooltip /> : null}
 
       <AnimatePresence initial={false}>
         {showPanel ? (

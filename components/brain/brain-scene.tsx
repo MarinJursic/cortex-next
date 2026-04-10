@@ -12,7 +12,6 @@ import {
   DynamicDrawUsage,
   DirectionalLight,
   DoubleSide,
-  FrontSide,
   Group,
   HemisphereLight,
   LineBasicMaterial,
@@ -160,8 +159,9 @@ const INSPECT_COLOR_UPDATE_INTERVAL_S = 1 / 18;
 const SPLIT_POSITION_LERP = 0.055;
 const SPLIT_SCENE_DAMP = 5.5;
 const SPLIT_CONTROLS_DAMP = 6;
-const SPLIT_HEMISPHERE_DAMP = 6;
-const SPLIT_GAP_MULTIPLIER = 1.1;
+const SPLIT_HEMISPHERE_POSITION_DAMP = 6.6;
+const SPLIT_HEMISPHERE_ROTATION_DAMP = 5.7;
+const SPLIT_GAP_MULTIPLIER = 1.23;
 
 export default function BrainScene({
   phase,
@@ -331,6 +331,8 @@ export default function BrainScene({
       clientX: 0,
       clientY: 0,
     };
+    const hoverMeshes: Mesh[] = [];
+    const hoverHits: Intersection<Mesh>[] = [];
     let hoveredParcel: HoveredParcel | null = null;
     let lastHoverHitAt = -Infinity;
 
@@ -394,11 +396,10 @@ export default function BrainScene({
         hoverDirty = false;
         return;
       }
-      const rect = domElement.getBoundingClientRect();
-      const localX = event.clientX - rect.left;
-      const localY = event.clientY - rect.top;
-      const viewportWidth = getSceneViewportWidth(rect.width, panelVisibleRef.current);
-      if (localX < 0 || localY < 0 || localY > rect.height || localX > viewportWidth) {
+      const localX = event.offsetX;
+      const localY = event.offsetY;
+      const viewportWidth = getSceneViewportWidth(domElement.clientWidth, panelVisibleRef.current);
+      if (localX < 0 || localY < 0 || localY > domElement.clientHeight || localX > viewportWidth) {
         clearHover();
         return;
       }
@@ -407,7 +408,7 @@ export default function BrainScene({
       pointer.clientX = event.clientX;
       pointer.clientY = event.clientY;
       pointerNdc.x = (localX / viewportWidth) * 2 - 1;
-      pointerNdc.y = -(localY / rect.height) * 2 + 1;
+      pointerNdc.y = -(localY / domElement.clientHeight) * 2 + 1;
       hoverDirty = true;
     };
 
@@ -727,7 +728,6 @@ export default function BrainScene({
           delta,
           panelVisible,
           splitTransitionActive,
-          hoveredParcel?.side === "left" ? hoveredParcel.parcelId : null,
         );
       }
       if (runtime.right) {
@@ -739,7 +739,6 @@ export default function BrainScene({
           delta,
           panelVisible,
           splitTransitionActive,
-          hoveredParcel?.side === "right" ? hoveredParcel.parcelId : null,
         );
       }
       presentationGroup.updateWorldMatrix(false, true);
@@ -759,6 +758,8 @@ export default function BrainScene({
           resolvedRegionLookup,
           left: runtime.left,
           right: runtime.right,
+          hoverMeshes,
+          hoverHits,
           pointerClientX: pointer.clientX,
           pointerClientY: pointer.clientY,
           previousHover: hoveredParcel,
@@ -772,8 +773,7 @@ export default function BrainScene({
             hoveredParcel = hover.hoveredParcel;
             const tooltip = document.getElementById("brain-hover-tooltip");
             if (tooltip) {
-              tooltip.style.left = `${hover.info.clientX + 18}px`;
-              tooltip.style.top = `${Math.max(18, hover.info.clientY - 20)}px`;
+              tooltip.style.transform = `translate3d(${hover.info.clientX + 18}px, ${Math.max(18, hover.info.clientY - 20)}px, 0)`;
             }
           } else {
             hoveredParcel = hover.hoveredParcel;
@@ -1015,7 +1015,7 @@ async function createHemisphereRuntime(
     roughness: 0.9,
     metalness: 0,
     transparent: false,
-    side: FrontSide,
+    side: DoubleSide,
   });
 
   const innerMaterial = new MeshStandardMaterial({
@@ -1129,7 +1129,6 @@ function updateHemispherePose(
   delta: number,
   panelVisible: boolean,
   splitTransitionActive: boolean,
-  hoveredParcelId: number | null,
 ) {
   const outlineMaterial = runtime.outlineMesh.material as MeshBasicMaterial;
   const shellMaterial = runtime.shellMesh.material as MeshStandardMaterial;
@@ -1143,32 +1142,34 @@ function updateHemispherePose(
   const direction = side === "left" ? -1 : 1;
   runtime.group.position.x = MathUtils.damp(
     runtime.group.position.x,
-    runtime.basePosition.x + runtime.basePosition.x * spreadFactor + direction * getHemisphereSplitOffset(runtime, isOpen),
-    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    runtime.basePosition.x +
+      runtime.basePosition.x * spreadFactor +
+      direction * getHemisphereSplitOffset(runtime, isOpen),
+    splitTransitionActive ? SPLIT_HEMISPHERE_POSITION_DAMP : 8,
     delta,
   );
   runtime.group.position.y = MathUtils.damp(
     runtime.group.position.y,
     runtime.basePosition.y,
-    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_POSITION_DAMP : 8,
     delta,
   );
   runtime.group.position.z = MathUtils.damp(
     runtime.group.position.z,
     runtime.basePosition.z + depth,
-    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_POSITION_DAMP : 8,
     delta,
   );
   runtime.hingeGroup.rotation.y = MathUtils.damp(
     runtime.hingeGroup.rotation.y,
     0,
-    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_ROTATION_DAMP : 8,
     delta,
   );
   runtime.hingeGroup.rotation.z = MathUtils.damp(
     runtime.hingeGroup.rotation.z,
     fanRotation,
-    splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+    splitTransitionActive ? SPLIT_HEMISPHERE_ROTATION_DAMP : 8,
     delta,
   );
 
@@ -1177,7 +1178,7 @@ function updateHemispherePose(
     outlineInfluence[0] = MathUtils.damp(
       outlineInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_ROTATION_DAMP : 8,
       delta,
     );
   }
@@ -1186,7 +1187,7 @@ function updateHemispherePose(
     shellInfluence[0] = MathUtils.damp(
       shellInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_ROTATION_DAMP : 8,
       delta,
     );
   }
@@ -1195,19 +1196,19 @@ function updateHemispherePose(
     innerInfluence[0] = MathUtils.damp(
       innerInfluence[0] ?? 0,
       morphTarget,
-      splitTransitionActive ? SPLIT_HEMISPHERE_DAMP : 8,
+      splitTransitionActive ? SPLIT_HEMISPHERE_ROTATION_DAMP : 8,
       delta,
     );
   }
 
   outlineMaterial.opacity =
     phase === "complete" ? 0.085 : phase === "streaming" ? 0.11 : phase === "preparing" ? 0.11 : 0.095;
-  runtime.innerMesh.visible = isOpen || splitTransitionActive;
+  runtime.innerMesh.visible = false;
   if (runtime.boundaryMesh) {
-    runtime.boundaryMesh.visible = panelVisible && !splitTransitionActive;
+    runtime.boundaryMesh.visible = false;
   }
   if (boundaryMaterial) {
-    boundaryMaterial.opacity = hoveredParcelId !== null ? 0.7 : phase === "complete" ? 0.52 : 0.4;
+    boundaryMaterial.opacity = 0;
   }
   shellMaterial.emissiveIntensity =
     phase === "streaming"
@@ -1759,7 +1760,10 @@ function getHemisphereFanRotation(side: HemisphereId, isOpen: boolean) {
   return direction * -(Math.PI / 2);
 }
 
-function getHemisphereSplitOffset(runtime: HemisphereRuntime, isOpen: boolean) {
+function getHemisphereSplitOffset(
+  runtime: HemisphereRuntime,
+  isOpen: boolean,
+) {
   if (!isOpen) {
     return 0;
   }
@@ -1770,9 +1774,9 @@ function getHemisphereSplitOffset(runtime: HemisphereRuntime, isOpen: boolean) {
 function phaseScaleFor(phase: AnalysisPhase, isOpen: boolean, panelVisible: boolean) {
   if (phase === "complete") {
     if (!panelVisible) {
-      return isOpen ? 0.56 : 0.98;
+      return isOpen ? 0.63 : 0.98;
     }
-    return isOpen ? 0.46 : 0.9;
+    return isOpen ? 0.53 : 0.9;
   }
   if (phase === "streaming") {
     return isOpen ? 0.7 : 0.95;
@@ -2021,6 +2025,8 @@ function resolveBrainHover({
   resolvedRegionLookup,
   left,
   right,
+  hoverMeshes,
+  hoverHits,
   pointerClientX,
   pointerClientY,
   previousHover,
@@ -2032,24 +2038,29 @@ function resolveBrainHover({
   resolvedRegionLookup: Map<string, TopRegion>;
   left: HemisphereRuntime | null;
   right: HemisphereRuntime | null;
+  hoverMeshes: Mesh[];
+  hoverHits: Intersection<Mesh>[];
   pointerClientX: number;
   pointerClientY: number;
   previousHover: HoveredParcel | null;
 }): HoverResolution | null {
-  const meshes: Mesh[] = [];
+  hoverMeshes.length = 0;
   if (left) {
-    meshes.push(left.pickMesh ?? left.shellMesh);
+    hoverMeshes.push(left.pickMesh ?? left.shellMesh);
   }
   if (right) {
-    meshes.push(right.pickMesh ?? right.shellMesh);
+    hoverMeshes.push(right.pickMesh ?? right.shellMesh);
   }
-  if (!meshes.length) {
+  if (!hoverMeshes.length) {
     return null;
   }
 
   raycaster.setFromCamera(pointerNdc, camera);
   raycaster.layers.set(1);
-  const hit = raycaster.intersectObjects(meshes, false)[0] as Intersection<Mesh> | undefined;
+  hoverHits.length = 0;
+  raycaster.intersectObjects(hoverMeshes, false, hoverHits);
+  const hit = hoverHits[0];
+  hoverHits.length = 0;
   if (!hit) {
     return null;
   }
