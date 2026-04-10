@@ -1259,7 +1259,7 @@ function updateHemisphere(
         const hoverStrength = Math.max(0.34, Math.min(0.82, intensity * 0.9 + 0.24));
         scratchColor.lerpColors(PALE, RED, hoverStrength);
       } else {
-        scratchColor.lerp(NEUTRAL, 0.22);
+        scratchColor.lerp(NEUTRAL, 0.88);
       }
     } else if (panelVisible) {
       const featuredWeight = featuredParcels.get(runtime.vertexToParcelIds[vertexIndex]) ?? 0;
@@ -1787,7 +1787,7 @@ function buildBrainCallouts({
       anchorY,
       cardX: 0,
       cardY: 0,
-      align: hemisphere === "RH" ? ("left" as const) : ("right" as const),
+      align: hemisphere === "LH" ? "left" : "right",
     };
     if (hemisphere === "RH") {
       rightSide.push(callout);
@@ -1826,32 +1826,43 @@ function positionCalloutsForSide(
   const gutter = 38;
   const minY = 32;
   const maxY = Math.max(minY, viewportHeight - 164);
-  // Each card is ~190-210px tall with description text.
-  // Use 210 so cards never visually overlap.
   const minGap = 210;
 
-  // If all cards wouldn't fit in the viewport at full minGap, compress
-  // the gap proportionally so they all remain visible.
-  const totalNeeded = sorted.length * minGap;
-  const availableHeight = maxY - minY;
-  const effectiveGap =
-    totalNeeded > availableHeight && sorted.length > 1
-      ? Math.max(80, availableHeight / sorted.length)
-      : minGap;
+  const positions = sorted.map((c) => MathUtils.clamp(c.anchorY - 48, minY, maxY));
 
-  let previousY = -Infinity;
-  return sorted.map((callout) => {
-    const preferredY = MathUtils.clamp(callout.anchorY - 48, minY, maxY);
-    const cardY = MathUtils.clamp(Math.max(preferredY, previousY + effectiveGap), minY, maxY);
-    previousY = cardY;
-    const cardLeft =
+  for (let iter = 0; iter < 15; iter++) {
+    for (let i = 0; i < positions.length - 1; i++) {
+      const diff = positions[i + 1] - positions[i];
+      if (diff < minGap) {
+        const overlap = minGap - diff;
+        positions[i] -= overlap * 0.5;
+        positions[i + 1] += overlap * 0.5;
+      }
+    }
+    for (let i = 0; i < positions.length; i++) {
+      positions[i] = MathUtils.clamp(positions[i], minY, maxY);
+    }
+  }
+
+  return sorted.map((callout, index) => {
+    const cardY = positions[index];
+    const cardX =
       side === "left"
-        ? MathUtils.clamp(callout.anchorX - cardWidth - gutter, margin, viewportWidth - cardWidth - margin)
-        : MathUtils.clamp(callout.anchorX + gutter, margin, viewportWidth - cardWidth - margin);
+        ? MathUtils.clamp(
+            callout.anchorX - gutter,
+            margin + cardWidth,
+            viewportWidth / 2,
+          )
+        : MathUtils.clamp(
+            callout.anchorX + gutter,
+            viewportWidth / 2,
+            viewportWidth - margin - cardWidth,
+          );
+
     return {
       ...callout,
       align: side === "left" ? ("left" as const) : ("right" as const),
-      cardX: side === "left" ? cardLeft + cardWidth : cardLeft,
+      cardX,
       cardY,
     };
   });
