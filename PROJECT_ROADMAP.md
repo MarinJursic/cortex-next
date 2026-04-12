@@ -1,6 +1,6 @@
 # Cortex Project Roadmap
 
-Last updated: 2026-04-10
+Last updated: 2026-04-11
 
 This document replaces the older scattered planning notes and gives one current view of what Cortex is, what is already working, what is still missing, and how to evolve it into a stronger product.
 
@@ -60,6 +60,31 @@ Right now:
 - the live provider path is still centered on TRIBE text inference
 - the current result UI is better than raw neuroscience, but it still presents too much evidence as technical scorecards before fully translating it into audience language
 
+### TRIBE v2 Reality Check
+
+Official upstream TRIBE v2 is broader than the current product shell, but narrower than a general multimodal platform.
+
+What the official TRIBE v2 sources confirm:
+
+- native public inference inputs are `text`, `audio`, and `video`
+- the public high-level API accepts exactly one of `text_path`, `audio_path`, or `video_path`
+- text is not tokenized directly into events in the public helper; the helper converts text to speech and then transcribes it back into timed word events
+- audio and video are chunked and standardized in the preprocessing path before prediction
+- predictions live on the fsaverage5 cortical mesh for an average subject
+
+What the official public API does not expose:
+
+- no `image_path` entrypoint for still images
+- no documented Apple-Silicon / MPS support path
+- no automatic MPS device selection
+
+What that means for Cortex:
+
+- audio and video support can be added as native TRIBE-backed product modes
+- image support cannot be marketed as native TRIBE input with the current public API
+- still images need an adapter layer such as a vision-model evidence stage or a frame-to-video wrapper
+- the current backend only exercises the text path because `analysis_service.py` calls `model.get_events_dataframe(text_path=...)`
+
 ## 2. What Is Already Strong
 
 These are the parts that are already product-quality enough to keep building on:
@@ -89,6 +114,8 @@ These are the parts that are already product-quality enough to keep building on:
 - no video upload
 - no multimodal session schema
 - no preprocessing pipeline for transcripts, frames, key moments, or visual evidence
+- no mapping yet from TRIBE-native inputs (`text`, `audio`, `video`) into the current session API
+- no still-image adapter even though still images are a likely core product input
 
 ### 3.3 Backend / inference gaps
 
@@ -97,6 +124,8 @@ These are the parts that are already product-quality enough to keep building on:
 - there is no explicit multimodal provider abstraction yet
 - there is no queueing / job orchestration layer for heavier media inputs
 - there is no persistent artifact store for uploads, derived frames, transcripts, or cached summaries
+- `tribe_device = "auto"` in your backend currently means CPU on a Mac, because upstream TRIBE only auto-selects `cuda` or `cpu`
+- there is no public TRIBE still-image inference path to plug into directly
 
 ### 3.4 Interpretation gaps
 
@@ -153,10 +182,26 @@ Promote `interpretation_provider` from optional refinement to a first-class stag
 
 - always generate deterministic evidence
 - always run a translation step
-- allow `deterministic`, `openai`, `deepseek`, or local-LLM translation backends
+- use `deepseek` as the primary hosted translation backend for this project
+- keep `deterministic` as a fallback and local-LLM as an optional future offline mode
 - return both:
   - `evidence`
   - `audience_readout`
+
+### Recommended DeepSeek setup
+
+Your current backend is already close to the right integration shape:
+
+- it already supports `interpretation_provider = "deepseek"`
+- it already uses DeepSeek through an OpenAI-compatible chat-completions client
+- the current default model id is `deepseek-chat`
+
+Recommended usage:
+
+- `deepseek-chat` as the default UI translation model for stable JSON outputs
+- `deepseek-reasoner` only for offline evaluation, heavier explanation generation, or internal comparison tests
+- if your DeepSeek account exposes V3.2 under a different alias, map `CORTEX_DEEPSEEK_MODEL` to that API model id without changing the rest of the backend flow
+- keep the LLM strictly downstream of structured cortical evidence so it translates rather than invents
 
 ### Recommended frontend change
 
@@ -167,6 +212,37 @@ The panel should lead with:
 - `What to test next`
 
 The low-level TRIBE metrics should move into a secondary details section.
+
+### Current Workflow vs Upgraded Workflow
+
+| Stage | Current workflow | Upgraded workflow |
+| --- | --- | --- |
+| Input | text only from the frontend prompt | text, audio, video, and image uploads |
+| TRIBE entry | backend writes `prompt.txt` and calls `get_events_dataframe(text_path=...)` | text uses native `text_path`, audio uses native `audio_path`, video uses native `video_path`, image goes through an adapter layer |
+| Preprocessing | TRIBE public text helper runs text-to-speech and transcription to create timed events | modality-specific preprocessing normalizes each input into a structured evidence package |
+| Evidence generation | TRIBE predictions become cortical arrays, then the backend builds scores and regions | native TRIBE handles text/audio/video while image evidence is fused into the same downstream schema |
+| Interpretation | deterministic by default, LLM refinement optional | mandatory DeepSeek V3.2 translation stage after evidence aggregation |
+| Comparison | none | side-by-side comparison, deltas, winner-by-dimension, and recommendation changes |
+| Storage | ephemeral session only | saved analyses, artifacts, timelines, and comparison history |
+
+Detailed current process:
+
+1. User enters text in the frontend.
+2. Backend creates a temporary `.txt` file.
+3. TRIBE v2 converts text to speech, transcribes it into timed events, and predicts cortical activity.
+4. Cortex scoring logic builds technical scores, regions, and heuristics.
+5. Deterministic summary is returned, with optional LLM refinement.
+6. Frontend renders a scorecard-first result.
+
+Detailed upgraded process:
+
+1. User submits text, audio, video, or image.
+2. Backend normalizes the asset into a modality-aware evidence request.
+3. Native TRIBE runs for text, audio, or video; image goes through an image-evidence adapter.
+4. Backend aggregates cortical evidence, modality evidence, timing evidence, and confidence signals into one structured object.
+5. DeepSeek V3.2 translates that structured evidence into audience language and test guidance.
+6. Frontend leads with audience reaction, then exposes cortical evidence as secondary support.
+7. Comparison mode shows deltas, winners, and what changed between versions.
 
 ## 5. Multimodal Expansion Plan
 
@@ -179,6 +255,11 @@ Allow a user to upload a still image and get:
 - a cortical-style response estimate
 - a plain-language emotional / audience interpretation
 - a visual explanation of what in the image likely drove the response
+
+#### TRIBE v2 reality
+
+Official TRIBE v2 does not expose a native still-image inference path in its public inference wrapper.
+That means image support in Cortex should be treated as an adapter path, not as a direct TRIBE feature.
 
 #### Required changes
 
@@ -214,7 +295,7 @@ Support voiceovers, spoken ads, clips, and short audio assets.
 
 #### Why it is a strong fit
 
-The backend already contains audio-resampler patching in `cortex-fastapi/app/services/analysis_service.py`, which suggests the TRIBE path already depends on audio-related preprocessing.
+Official TRIBE v2 already accepts `audio_path` in its public inference wrapper, and your backend already contains audio-resampler patching in `cortex-fastapi/app/services/analysis_service.py`.
 
 #### Required changes
 
@@ -241,12 +322,17 @@ Best first product version:
 - transcript + prosody summary
 - cortical evidence summary
 - audience readout that combines “what was said” and “how it sounded”
+- use native TRIBE audio support rather than building a separate audio-only proxy model first
 
 ### 5.3 Video support
 
 #### Goal
 
 Support short ads, product demos, creator clips, and landing-page videos.
+
+#### Why it is a strong fit
+
+Official TRIBE v2 already accepts `video_path` in its public inference wrapper, so video is a product-shell and preprocessing problem more than a missing-core-model problem.
 
 #### Required changes
 
@@ -322,12 +408,14 @@ Recommended outputs:
 
 ## 8. Local M2 Feasibility
 
+Detailed operator steps for switching between local and DigitalOcean runtime profiles live in `cortex-fastapi/TRIBE_RUNTIME_PLAN.md`.
+
 Short answer:
 
 - frontend alone: yes
 - frontend + mock backend: yes
-- frontend + backend + local LLM interpretation: yes, with the right local model choice
-- full live TRIBE provider on an M2 Pro 16GB: possible in principle, but not yet proven by this codebase and not currently the documented path
+- frontend + backend + DeepSeek V3.2 API interpretation: yes
+- full live TRIBE provider on an M2 Pro 16GB: possible enough to test, but not documented by upstream and not something to assume will be smooth
 
 ### What the codebase says
 
@@ -336,8 +424,16 @@ From the local repos:
 - frontend has a mock mode in `cortex-next/lib/analysis-stream.ts`
 - backend supports `provider = "mock"` or `provider = "tribe"` in `cortex-fastapi/app/core/config.py`
 - backend defaults to `tribe_device = "auto"`
+- backend already supports DeepSeek through `interpretation_provider = "deepseek"` and `deepseek_model = "deepseek-chat"`
 - deployment docs still explicitly recommend CUDA and a GPU droplet in `cortex-fastapi/deploy/README.md`
 - the GPU container is CUDA-only in `cortex-fastapi/Dockerfile.gpu`
+
+From official TRIBE v2 upstream:
+
+- TRIBE v2 requires Python `3.11+`
+- upstream depends on `torch>=2.5.1,<2.7` and `torchvision>=0.20,<0.22`
+- `TribeModel.from_pretrained(..., device="auto")` resolves to `cuda` when available and otherwise `cpu`
+- upstream does not document `mps` as the default or recommended Mac path
 
 ### What this means operationally
 
@@ -347,7 +443,7 @@ Yes, if you mean:
 
 - frontend only
 - frontend plus mock backend
-- frontend plus backend with deterministic or API-backed interpretation
+- frontend plus backend with deterministic or DeepSeek-API interpretation
 
 #### Can you replace the GPU droplet entirely with your M2?
 
@@ -355,6 +451,12 @@ Maybe, but this is the uncertain part.
 
 The limiting factor is not the Next.js frontend.
 The limiting factor is whether the full `tribev2` inference stack and its dependencies behave correctly and fast enough on Apple Metal / MPS with only 16GB unified memory.
+
+The most important practical constraint is this:
+
+- if you leave `CORTEX_TRIBE_DEVICE=auto`, TRIBE will run on CPU on your Mac
+- to even try Apple GPU acceleration, you need to force `CORTEX_TRIBE_DEVICE=mps`
+- upstream does not promise this path works end-to-end, so it should be treated as experimental
 
 ### Practical recommendation
 
@@ -367,16 +469,32 @@ Treat local M2 support as three separate targets:
 2. Local interpretation mode
 - real frontend/backend shell
 - deterministic evidence
-- local small/quantized LLM for translation
-- feasible on M2 with MLX or Ollama-class tooling
+- DeepSeek V3.2 API for translation
+- fully feasible on M2 because the LLM work stays remote
 
 3. Full local TRIBE mode
 - live TRIBE provider on-device
 - experimental until benchmarked on this exact machine
+- start with short text and short audio before testing video
 
-### Why local LLM translation is realistic on M2
+### Why TRIBE on M2 is plausible but not guaranteed
 
-Current official tooling supports Apple Silicon well:
+There is a plausible path because:
+
+- PyTorch documents an `mps` backend for Mac GPUs
+- TRIBE accepts a raw torch device string, so `mps` can be passed manually
+- your backend already forwards `CORTEX_TRIBE_DEVICE` into `TribeModel.from_pretrained(...)`
+
+But there are still real risks:
+
+- upstream `auto` does not pick `mps`
+- TRIBE upstream does not document MPS as a tested configuration
+- video is likely the highest-risk mode on 16GB because the pipeline uses larger multimodal feature extraction and chunking
+
+### Why local interpretation is not the bottleneck anymore
+
+Since you plan to use DeepSeek V3.2 API, the interpretation layer does not need local Apple-Silicon inference at all.
+If you later want an offline interpretation option, current official tooling supports Apple Silicon well:
 
 - PyTorch documents an `mps` device for Mac GPUs
 - MLX LM is specifically for generating text and fine-tuning LLMs on Apple silicon
@@ -393,20 +511,22 @@ This project’s own deployment assumptions still point to CUDA:
 So the right conclusion is:
 
 - local Apple-Silicon dev is realistic
-- local Apple-Silicon interpretation is realistic
+- hosted DeepSeek interpretation is realistic immediately
 - full on-device TRIBE replacement is possible enough to justify testing, but not safe enough to promise without benchmarks
 
 ### Recommended M2 validation plan
 
 1. Run `cortex-next` + `cortex-fastapi` with `CORTEX_PROVIDER=mock`.
-2. Add a documented local profile with `CORTEX_PROVIDER=tribe` and `CORTEX_TRIBE_DEVICE=mps`.
-3. Measure:
+2. Keep interpretation on DeepSeek V3.2 API and benchmark TRIBE separately from the LLM layer.
+3. Add a documented local profile with `CORTEX_PROVIDER=tribe` and `CORTEX_TRIBE_DEVICE=mps`.
+4. Start with short text and short audio inputs before trying video.
+5. Measure:
    - cold start time
    - warm start time
    - first frame latency
    - total session time
    - peak memory use
-4. If TRIBE is too slow locally, keep TRIBE remote and move only the interpretation layer local.
+6. If TRIBE is too slow locally, keep TRIBE remote and let only the frontend and interpretation layer stay on the laptop.
 
 ## 9. Concrete Improvements Still To Do
 
@@ -423,6 +543,8 @@ So the right conclusion is:
 ### Backend
 
 - expand session schema beyond `text`
+- support native TRIBE `audio_path` and `video_path`
+- add an explicit image-adapter path instead of pretending images are native TRIBE input
 - add upload + artifact pipeline
 - add media preprocessing jobs
 - formalize provider interface for text / image / audio / video
@@ -438,6 +560,7 @@ So the right conclusion is:
 - add “what to test next” rewrite guidance
 - add comparison and ranking workflows
 - add variant testing for creatives
+- show whether the evidence came from native TRIBE input or an image adapter path
 
 ### Reliability / evaluation
 
@@ -518,10 +641,10 @@ If the goal is to ship useful image/audio/video support without pretending the s
 
 ### Evidence layer
 
-- text: existing TRIBE path
+- text: native TRIBE path
+- audio: native TRIBE path
+- video: native TRIBE path
 - image: vision model converts image into structured evidence, not direct “brain truth”
-- audio: transcript + prosody + timing features
-- video: transcript + keyframes + scene timing + audio features
 
 ### Translation layer
 
@@ -534,7 +657,8 @@ If the goal is to ship useful image/audio/video support without pretending the s
 
 ### Practical provider choices
 
-- hosted interpretation: OpenAI or DeepSeek, because the backend already has that abstraction
+- hosted interpretation: DeepSeek V3.2 API as the default product translator
+- preferred DeepSeek model ids: `deepseek-chat` for production UI translation, `deepseek-reasoner` for offline evals or deeper analysis
 - local interpretation on Apple Silicon: MLX LM or Ollama-class local model runner
 - local dev evidence path: keep `mock`
 - experimental full local evidence path: benchmark `tribe` with `mps`
@@ -542,10 +666,11 @@ If the goal is to ship useful image/audio/video support without pretending the s
 ### Best first product sequencing
 
 1. Make the LLM translation stage mandatory for text.
-2. Add comparison mode for text.
-3. Add image support with a shared output schema.
-4. Add audio support with transcript + prosody.
-5. Add video support last, because it requires the heaviest job system.
+2. Put DeepSeek V3.2 behind the mandatory translation stage.
+3. Add comparison mode for text.
+4. Add native TRIBE audio support.
+5. Add image support with a shared output schema.
+6. Add native TRIBE video support last, because it requires the heaviest job system.
 
 ## 13. Markdown Audit
 
@@ -574,11 +699,13 @@ The following older workspace notes are no longer the best source of truth once 
 
 ## 14. External References Used For Feasibility
 
+- TRIBE v2 README: https://github.com/facebookresearch/tribev2
+- TRIBE v2 model card: https://huggingface.co/facebook/tribev2
 - PyTorch MPS backend docs: https://docs.pytorch.org/docs/stable/mps.html
 - MLX LM: https://github.com/ml-explore/mlx-lm
 - Ollama docs / FAQ: https://docs.ollama.com/faq
-- OpenAI models and multimodal capabilities: https://developers.openai.com/api/docs/models
-- OpenAI video generation guide: https://developers.openai.com/api/docs/guides/video-generation
+- DeepSeek chat completion docs: https://api-docs.deepseek.com/api/create-chat-completion
+- DeepSeek model / pricing details: https://api-docs.deepseek.com/quick_start/pricing-details-usd/
 
 ## 15. Bottom Line
 

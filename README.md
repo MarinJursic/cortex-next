@@ -1,30 +1,293 @@
 # Cortex Frontend
 
-This represents the Cortex Web Application, a highly interactive Next.js application that leverages React, Tailwind CSS, Zustand, and a high-performance WebGL 3D brain viewer using Three.js.
+`cortex-next` is the interactive Next.js client for Cortex. It renders the 3D brain, starts analysis sessions, consumes the streamed cortical frames, and turns the backend summary into a product UI.
+
+This repo is only half of the system. The companion backend lives in `../cortex-fastapi`.
+
+## What This App Does
+
+At a high level, the frontend:
+
+1. lets the user submit a phrase
+2. creates a backend analysis session
+3. opens a WebSocket to the backend stream
+4. applies streamed cortical activity to the left and right hemisphere meshes
+5. renders hover inspection, split-brain viewing, and top-region callouts
+6. shows the final summary, recommendations, and technical evidence once the stream completes
 
 ## Tech Stack
-- **Framework:** Next.js (App Router)
-- **State Management:** Zustand
-- **3D Rendering:** Three.js with specific geometric parsing utilities.
-- **Styling:** Tailwind CSS & Framer Motion
-- **Optimization:** `three-mesh-bvh` for highly optimized raycasting
 
-## Architecture Overview
+- Next.js 16 App Router
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- Framer Motion
+- Zustand
+- Three.js
+- `three-mesh-bvh`
+- `three-subdivide`
 
-There are multiple key systems communicating together to produce the final output. The general request flow operates like this:
+## Repo Structure
 
-1. **User Interaction:** The user inputs text into the `PromptComposer` at the bottom of the screen.
-2. **Analysis Stream Activation:** Submitting text engages the API layer utilizing Server-Sent Events (SSE) to talk to the Python Backend.
-3. **Data Routing (Zustand):** The returned chunks of FsAverage cortical regions are placed directly into a central Zustand `cortexStore` to prevent cascading render cycles.
-4. **WebGL Data Ingestion:** `<BrainScene>` (acting within `cortex-app.tsx`) receives the exact vertex activation fractions and smoothly morphs the FsAverage (Freesurfer) base `.glb` mesh to represent biological load.
+Important frontend entrypoints:
 
-## 3D Brain Viewer Integration (`brain-scene.tsx`)
-The centerpiece of the application is a deeply integrated Three.js component that controls all visualization and camera logistics natively to prevent React framework overhead. 
-- **Hemisphere Segregation:** The rendering splits the LH and RH hemisphere geometries and allows for an exploding "split" capability to view medial surfaces along the midline. 
-- **BVH Optimization:** Raycasting the dense biological folds of the FsAverage geometry is notoriously slow. Native `three`.js requires $O(N)$ operations for face intersection. Cortex injects Bounding Volume Hierarchy (`three-mesh-bvh`), slicing computation time exponentially to $O(\log N)$ by building discrete spatial boundaries across all vertices on WebGL load and exclusively searching for the nearest camera face.
-- **Micro-Optimization:** To bypass React DOM locking natively, the tooltips explicitly overwrite inline positional CSS styles to update screen projections during hovering state sequences without propagating through virtual DOM state variables.
+- `app/page.tsx`
+  - mounts the application shell
+- `components/cortex-app.tsx`
+  - top-level client orchestrator for phase changes, prompts, loader state, split state, callouts, and panel visibility
+- `components/brain/brain-scene.tsx`
+  - native Three.js scene and animation runtime
+- `components/ui/*`
+  - prompt, feedback, hover tooltip, split switch, legend, and score panel
+- `lib/api.ts`
+  - HTTP calls to create sessions and load brain guide data
+- `lib/analysis-stream.ts`
+  - WebSocket orchestration for live analysis, plus mock-mode fallback
+- `lib/store.ts`
+  - central Zustand state for phase, latest frame, summary, hover state, and errors
+- `lib/schemas.ts`
+  - runtime Zod validation for backend responses and stream events
+
+## End-To-End Flow
+
+### 1. App shell and local UI state
+
+`app/page.tsx` renders `CortexApp`.
+
+`CortexApp` is the real UI controller. It owns:
+
+- prompt submission
+- loader progress and dismissal
+- result-panel visibility
+- split-brain toggle state
+- region-label toggle state
+- callout list state
+
+It reads long-lived analysis state from Zustand and keeps transient UI choreography local.
+
+### 2. Prompt submission
+
+The input UI is `components/ui/prompt-composer.tsx`.
+
+When the user submits:
+
+1. the current stream is disconnected if one exists
+2. Zustand is reset into a `connecting` phase
+3. `openAnalysisStream(text, handlers)` is called
+
+### 3. Session creation and stream startup
+
+The frontend does not connect blindly to a socket first.
+
+It performs:
+
+1. `POST /api/v1/sessions` through `lib/api.ts`
+2. receives `{ session_id, ws_url, expires_at }`
+3. opens a WebSocket to `ws_url`
+
+`lib/analysis-stream.ts` is responsible for:
+
+- open timeout handling
+- idle timeout handling
+- parsing every incoming event through Zod
+- forwarding valid events into the store
+- surfacing stream errors cleanly
+
+Mock mode is also wired here:
+
+- if `NEXT_PUBLIC_MOCK_MODE === "true"`, the app uses `lib/mock-stream.ts` instead of the real backend socket
+
+### 4. Store updates
+
+`lib/store.ts` is the single source of truth for streamed analysis state.
+
+It tracks:
+
+- `phase`
+- `statusText`
+- `provider`
+- `sessionId`
+- `currentPrompt`
+- `latestFrame`
+- `summary`
+- `errorMessage`
+- `hoverInfo`
+
+Incoming events update the store by type:
+
+- `session.accepted`
+- `analysis.preparing_events`
+- `analysis.started`
+- `analysis.frame`
+- `analysis.summary`
+- `analysis.error`
+- `analysis.done`
+
+This keeps the UI declarative while avoiding large prop chains.
+
+## The 3D Brain Scene
+
+The center of the frontend is `components/brain/brain-scene.tsx`.
+
+This file runs an imperative Three.js scene inside React. It does not rely on React Three Fiber. That is intentional: the scene has a lot of frame-by-frame mesh, color, hover, and split-state work, and the project keeps that work close to the renderer.
+
+### Scene setup
+
+The scene boot sequence:
+
+1. creates a `WebGLRenderer`, `Scene`, `PerspectiveCamera`, and `OrbitControls`
+2. loads left and right hemisphere GLB assets
+3. applies subdivision for the display shell
+4. builds color buffers and parcel lookup data
+5. loads hover guide / parcel mapping data from local JSON assets
+
+### Surface mapping
+
+The backend sends sampled left/right activity arrays, not a full arbitrary mesh payload.
+
+The frontend maps those arrays onto the display shell using:
+
+- `fsaverage5`-aligned lookup data
+- per-hemisphere sample-to-vertex mappings
+- parcel labels and copy from the local hover guide
+
+### Animation and split behavior
+
+The brain scene is responsible for:
+
+- closed idle pose
+- streamed activation coloring
+- split-brain hinge motion
+- panel-aware scaling and framing
+- hover highlighting
+- top-region callout placement
+
+The split-brain effect is not a camera trick. Each hemisphere is moved through its own hinge group so the medial surfaces can be exposed.
+
+### Hover and callouts
+
+Hover interaction is accelerated with `three-mesh-bvh`, which replaces default face raycasting with BVH-accelerated queries. That keeps parcel hover usable on the dense cortex mesh.
+
+When inspection is enabled, the scene:
+
+- resolves the hovered parcel
+- emits hover info to the tooltip
+- projects the top regions into screen space
+- positions the callout cards on outer rails
+
+The current callout system is layout-aware enough to keep the top cards separated and away from the center brain view better than the earlier fixed-position implementation.
+
+## Result UI
+
+Once the backend emits `analysis.summary`, `CortexApp` waits briefly, then reveals the result panel.
+
+`components/ui/score-panel.tsx` renders:
+
+- the headline
+- narrative summary
+- audience-facing insight cards
+- recommendations
+- a collapsible technical evidence section
+- top brain regions behind the response
+
+The panel is intentionally split between:
+
+- a product-facing top section
+- a more technical evidence section below
+
+## Brain Guide and Parcel Metadata
+
+The frontend loads parcel metadata from the backend through `GET /api/v1/brain/guide`.
+
+That payload defines:
+
+- parcel ids
+- canonical parcel labels
+- display names
+- system ids and system labels
+- role labels and role descriptions
+- left/right vertex-to-parcel assignments
+
+This is what lets the client show parcel-level copy instead of anonymous left/right heat.
+
+## Environment Variables
+
+Main frontend variables:
+
+- `NEXT_PUBLIC_API_BASE_URL`
+  - backend base URL used for session creation and brain-guide loading
+- `NEXT_PUBLIC_MOCK_MODE`
+  - when set to `true`, bypasses the real backend stream and uses the local mock stream
+
+Example local env:
+
+```env
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
+```
+
+Profile examples also live in:
+
+- `profiles/local-backend.env.example`
+- `profiles/remote-do.env.example`
+
+## Local Development
+
+### Frontend only
+
+```bash
+cd cortex-next
+npm install
+npm run dev
+```
+
+### Full local project via the root launcher
+
+From the workspace root:
+
+```bash
+./start-both.sh local-mock
+./start-both.sh local-tribe-cpu
+./start-both.sh local-tribe-mps
+./start-both.sh remote-do
+```
+
+The launcher starts the frontend locally in every case and switches the backend target/profile for you.
 
 ## Scripts
-- **Start Development server:** `npm run dev`
-- **Prod Build:** `npm run build && npm start`
-- **Lint Check:** `npm run lint`
+
+- `npm run dev`
+- `npm run build`
+- `npm run start`
+- `npm run lint`
+
+## Important Current Limitations
+
+The frontend is ready for more than text visually, but the active session contract is still text-only today.
+
+That means:
+
+- the UI currently submits `{ text }`
+- the backend session schema is still text-only
+- audio/video/image support needs backend API expansion before the frontend can expose it fully
+
+## Relationship To The Backend
+
+The frontend assumes the backend will provide:
+
+- `POST /api/v1/sessions`
+- `GET /api/v1/brain/guide`
+- `WS /api/v1/stream/{session_id}`
+
+The backend is responsible for:
+
+- provider selection (`mock` or `tribe`)
+- timed-event preparation
+- frame generation
+- summary generation
+- optional DeepSeek/OpenAI refinement
+
+The frontend is responsible for:
+
+- turning those events into a fluid interactive visualization
+- managing the session lifecycle in the browser
+- presenting both the audience summary and the technical evidence
