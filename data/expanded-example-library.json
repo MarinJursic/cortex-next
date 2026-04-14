@@ -1,0 +1,3002 @@
+[
+  {
+    "id": "urgency-text-evacuation-01",
+    "label": "Building evacuation notice",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Emergency evacuation notice",
+    "whatItRepresents": "A short instruction set for leaving a building during a dangerous event.",
+    "whySelected": "This is the cleanest text benchmark for urgency, sequencing pressure, and low ambiguity.",
+    "expectedOutput": "High urgency, high attention capture, and elevated cognitive load around step order.",
+    "text": "Leave the building now using the nearest marked exit. Do not use the elevator. Once outside, move across the street and wait for a headcount.",
+    "emotions": [
+      "urgency",
+      "stress",
+      "focus"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "urgency-text-breach-01",
+    "label": "Security breach alert",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Security breach alert",
+    "whatItRepresents": "A high-pressure account warning that asks the reader to act immediately.",
+    "whySelected": "Useful for comparing practical urgency against more emotional or dramatic warning language.",
+    "expectedOutput": "Fast salience spike, strong action orientation, and very low ambiguity.",
+    "text": "We detected unauthorized access to your account at 2:14 PM. Reset your password immediately and review recent activity before signing in again.",
+    "emotions": [
+      "urgency",
+      "alert",
+      "concern"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "urgency-text-weather-01",
+    "label": "Severe weather update",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Severe weather update",
+    "whatItRepresents": "A storm warning that compresses risk, place, and action into a small message.",
+    "whySelected": "A broad public-safety case that nearly any client understands on first read.",
+    "expectedOutput": "Strong urgency, high practical attention, and narrow focus on action steps.",
+    "text": "A fast-moving storm cell will reach your area within twenty minutes. Bring people inside now, charge your phone, and stay away from windows until the warning clears.",
+    "emotions": [
+      "storm",
+      "urgency",
+      "safety"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "urgency-text-medical-01",
+    "label": "Emergency response instruction",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Emergency response instruction",
+    "whatItRepresents": "A short medical-style instruction delivered for a person already under stress.",
+    "whySelected": "Good for seeing when clarity starts to degrade under stacked pressure commands.",
+    "expectedOutput": "High urgency with measurable step density and some overload risk.",
+    "text": "Call emergency services now. If the person is not breathing, start chest compressions immediately and continue until help takes over.",
+    "emotions": [
+      "medical",
+      "stress",
+      "focus"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "reassurance-text-apology-01",
+    "label": "Repair after a missed call",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Short apology that lowers tension",
+    "whatItRepresents": "A brief note meant to restore trust without sounding evasive.",
+    "whySelected": "Common, emotionally legible, and easy for clients to compare against harsher variants.",
+    "expectedOutput": "Moderate social sensitivity with a visible trust-repair signal.",
+    "text": "I’m sorry I missed your call earlier. I should have replied sooner. If you still have time today, I’m available after 4 PM and I’ll make this easier on my side.",
+    "emotions": [
+      "apology",
+      "trust",
+      "repair"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "reassurance-text-clinic-01",
+    "label": "Doctor waiting-room reassurance",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Medical reassurance message",
+    "whatItRepresents": "A calm note to someone waiting for a stressful appointment.",
+    "whySelected": "Useful because reassurance can easily turn vague or patronizing if written poorly.",
+    "expectedOutput": "Lower perceived threat, gentle stability, and low ambiguity.",
+    "text": "You’re in the right place, and we’re going to take this one step at a time. If anything changes, we’ll explain it clearly before we ask you to decide anything.",
+    "emotions": [
+      "care",
+      "safety",
+      "calm"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "reassurance-text-grief-01",
+    "label": "Check-in with a grieving friend",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Support without pressure",
+    "whatItRepresents": "A supportive message that offers presence instead of forcing positivity.",
+    "whySelected": "A strong benchmark for warmth and care without overexplaining or minimizing pain.",
+    "expectedOutput": "Warmth, social safety, and restrained emotional support.",
+    "text": "You do not need to answer right away. I’m thinking of you, and if you want company, food, or someone to handle one small task this week, I’m here.",
+    "emotions": [
+      "support",
+      "warmth",
+      "grief"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "reassurance-text-manager-01",
+    "label": "Manager steadying the team",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Calm leadership after a setback",
+    "whatItRepresents": "A team message that tries to contain panic after bad news.",
+    "whySelected": "Good for separating steady leadership from empty optimism.",
+    "expectedOutput": "Reduced tension, credible reassurance, and moderate forward momentum.",
+    "text": "We took a hit today, but we still have room to recover. We are going to slow down, confirm what is true, and work the next steps in a clear order instead of reacting all at once.",
+    "emotions": [
+      "leadership",
+      "calm",
+      "stability"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "inspiration-text-kickoff-01",
+    "label": "Team kickoff rally note",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Motivational internal communication",
+    "whatItRepresents": "A launch note trying to build energy for a difficult project.",
+    "whySelected": "Everyone recognizes this tone, and it is easy to compare against overhyped variants.",
+    "expectedOutput": "Forward momentum, moderate ambition, and positive activation.",
+    "text": "This project is difficult enough to matter, and we are capable enough to do it well. Let’s make the first version real this week instead of waiting for perfect conditions.",
+    "emotions": [
+      "motivation",
+      "energy",
+      "confidence"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "inspiration-text-scholarship-01",
+    "label": "Scholarship congratulations",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Achievement message that lifts confidence",
+    "whatItRepresents": "A note celebrating someone’s progress and future trajectory.",
+    "whySelected": "A good benchmark for upward energy without sales pressure.",
+    "expectedOutput": "Positive valence, personal momentum, and recognition-driven engagement.",
+    "text": "You earned this because your work kept showing up before your confidence did. Take the result seriously. It means your path is opening, not narrowing.",
+    "emotions": [
+      "achievement",
+      "pride",
+      "hope"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "inspiration-text-volunteer-01",
+    "label": "Volunteer rally invitation",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Mission-driven recruitment",
+    "whatItRepresents": "A short note meant to mobilize people around a bigger purpose.",
+    "whySelected": "Useful for comparing inspirational community language against generic calls to action.",
+    "expectedOutput": "Collective motivation, elevated meaning, and moderate urgency without threat.",
+    "text": "If you have one free evening this month, use it where it matters. We can make the room feel different for every family that walks in after us.",
+    "emotions": [
+      "purpose",
+      "community",
+      "drive"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "inspiration-text-coach-01",
+    "label": "Coach-style pep talk",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Challenge framed as growth",
+    "whatItRepresents": "A short address that treats difficulty as evidence of progress.",
+    "whySelected": "Good for testing whether demanding language still feels energizing instead of hostile.",
+    "expectedOutput": "Challenge activation, confidence, and forward momentum.",
+    "text": "The reason this feels hard is that you are standing at the edge of something larger than your old routine. Stay with it long enough for your skill to catch up to your effort.",
+    "emotions": [
+      "challenge",
+      "confidence",
+      "growth"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "friction-text-feedback-01",
+    "label": "Blunt draft feedback",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "High-friction manager note",
+    "whatItRepresents": "A critical message that gives direction but risks sounding harsh.",
+    "whySelected": "A strong benchmark for social threat and defensiveness in professional writing.",
+    "expectedOutput": "Elevated conflict, higher sensitivity, and low ambiguity.",
+    "text": "This draft is not ready to send. The core argument is still unclear, and the tone makes the reader work too hard. Rewrite the opening and return a cleaner version by tomorrow morning.",
+    "emotions": [
+      "friction",
+      "criticism",
+      "threat"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "friction-text-rejection-01",
+    "label": "Rejected proposal note",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Polite but firm no",
+    "whatItRepresents": "A rejection message that tries to stay professional while closing the door.",
+    "whySelected": "Useful for testing whether finality reads as clear, cold, or defensive.",
+    "expectedOutput": "Moderate social threat, decisive closure, and low ambiguity.",
+    "text": "Thank you for the time and effort you put into this proposal. After review, we are not moving forward with it. We need a materially different direction, not a light revision.",
+    "emotions": [
+      "rejection",
+      "distance",
+      "finality"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "friction-text-boundary-01",
+    "label": "Boundary with a colleague",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Assertive refusal",
+    "whatItRepresents": "A refusal message that protects time without trying to sound endlessly agreeable.",
+    "whySelected": "Good benchmark for healthy firmness that can still trigger friction.",
+    "expectedOutput": "Assertiveness, moderate social threat, and clear limit setting.",
+    "text": "I can’t take this on tonight. If it is still useful tomorrow, send me the latest version by noon and I’ll review it then.",
+    "emotions": [
+      "boundary",
+      "assertion",
+      "tension"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "friction-text-pr-01",
+    "label": "Defensive corporate apology",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Statement that sounds evasive",
+    "whatItRepresents": "A public apology that acknowledges a problem while still protecting itself.",
+    "whySelected": "Important contrast against sincere repair language.",
+    "expectedOutput": "Higher skepticism, lower trust, and noticeable defensiveness.",
+    "text": "We regret that some customers were disappointed by the experience. While many factors contributed to the situation, we are reviewing internal processes and will share updates when appropriate.",
+    "emotions": [
+      "skepticism",
+      "defensiveness",
+      "distance"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "clarity-text-onboarding-01",
+    "label": "Three-step onboarding note",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Simple instruction design",
+    "whatItRepresents": "A short process note that should be easy to follow the first time.",
+    "whySelected": "Basic benchmark for clean sequencing and low friction comprehension.",
+    "expectedOutput": "High clarity, low ambiguity, and low cognitive drag.",
+    "text": "Create your account, confirm your email, and upload one sample file. After that, the dashboard unlocks automatically and you can invite the rest of the team.",
+    "emotions": [
+      "clarity",
+      "confidence",
+      "ease"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "clarity-text-grandparent-01",
+    "label": "Explain Wi-Fi in plain language",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Plain-language explanation",
+    "whatItRepresents": "A concept explanation for a nontechnical reader.",
+    "whySelected": "A broad audience instantly understands the challenge and the usefulness.",
+    "expectedOutput": "High comprehension, low jargon burden, and moderate memorability.",
+    "text": "Wi-Fi is the invisible link that lets your phone or laptop talk to the internet through the router in your home. If the Wi-Fi stops, your device still works, but it cannot reach websites or apps online.",
+    "emotions": [
+      "clarity",
+      "plain-language",
+      "teaching"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "clarity-text-lab-01",
+    "label": "Classroom lab instructions",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Step sequence in education",
+    "whatItRepresents": "A teacher-style instruction set designed for accurate repetition.",
+    "whySelected": "Good benchmark for how quickly step density starts to feel heavy.",
+    "expectedOutput": "High step clarity with some load increase across stacked instructions.",
+    "text": "Label both beakers before you pour anything. Measure the first solution to the red line, then add the second drop by drop while your partner records the color change.",
+    "emotions": [
+      "instruction",
+      "focus",
+      "learning"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "clarity-text-faq-01",
+    "label": "Customer FAQ answer",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Short support explanation",
+    "whatItRepresents": "A concise answer to a common product question.",
+    "whySelected": "Useful for testing the difference between concise and incomplete.",
+    "expectedOutput": "High clarity, low emotional activation, and moderate utility.",
+    "text": "You can cancel at any time from the billing page. Your access will continue until the end of the current billing period, and no extra charge is applied after cancellation.",
+    "emotions": [
+      "clarity",
+      "support",
+      "ease"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "suspense-text-mystery-01",
+    "label": "Mystery opener",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Narrative hook benchmark",
+    "whatItRepresents": "The opening lines of a short mystery scene designed to pull the reader forward.",
+    "whySelected": "Useful for hook strength and controlled ambiguity.",
+    "expectedOutput": "Moderate tension, curiosity, and forward pull without full threat.",
+    "text": "When the phone rang at 3:12 AM, Mara already knew it would not be good news. What she did not expect was to hear her own voice on the other end.",
+    "emotions": [
+      "curiosity",
+      "tension",
+      "anticipation"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "suspense-text-trailer-01",
+    "label": "Thriller trailer voiceover",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "High-tension promotional copy",
+    "whatItRepresents": "A compact, cinematic teaser line built for arousal and anticipation.",
+    "whySelected": "Good benchmark for whether tension feels intriguing or overwrought.",
+    "expectedOutput": "Heightened anticipation, clear suspense cue, and strong salience.",
+    "text": "Every town has a story it buries. This one buried the wrong person.",
+    "emotions": [
+      "suspense",
+      "threat",
+      "curiosity"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "suspense-text-cliffhanger-01",
+    "label": "Cliffhanger message",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Controlled withholding of information",
+    "whatItRepresents": "A note that delays explanation in order to keep attention locked in.",
+    "whySelected": "Useful for pacing and curiosity without relying on danger alone.",
+    "expectedOutput": "Forward pull, moderate curiosity, and strategic ambiguity.",
+    "text": "I found the file you were told never existed. Do not forward this. Meet me first, and I’ll explain why.",
+    "emotions": [
+      "curiosity",
+      "anticipation",
+      "tension"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "suspense-text-campfire-01",
+    "label": "Campfire suspense scene",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Atmospheric scene-building",
+    "whatItRepresents": "A short descriptive scene where mood does most of the work.",
+    "whySelected": "Good for measuring slow-burn tension rather than sudden alarm.",
+    "expectedOutput": "Steady suspense, atmosphere-heavy engagement, and low explicit clarity.",
+    "text": "No one spoke when the sound returned from the trees, because this time it was close enough to tell it was not an animal. The fire snapped once, and then even that stopped sounding safe.",
+    "emotions": [
+      "atmosphere",
+      "tension",
+      "unease"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "grief-text-condolence-01",
+    "label": "Condolence note",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Careful sadness and support",
+    "whatItRepresents": "A short condolence message that avoids clichés.",
+    "whySelected": "Important benchmark for sadness communicated with restraint and care.",
+    "expectedOutput": "Sadness, warmth, and low social threat.",
+    "text": "I’m so sorry for your loss. I know there is nothing neat to say here. I just wanted you to know I’m holding your family in mind and I’m available for whatever is actually useful.",
+    "emotions": [
+      "grief",
+      "support",
+      "sadness"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "grief-text-memorial-01",
+    "label": "Memorial program opening",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Formal reflection",
+    "whatItRepresents": "A ceremonial passage designed to carry grief with dignity.",
+    "whySelected": "Useful for comparing private sadness with public solemnity.",
+    "expectedOutput": "Sad reflection, formal gravity, and moderate emotional restraint.",
+    "text": "We gather today not because words are enough, but because memory deserves witness. The love that shaped this life is still present in the people left carrying it forward.",
+    "emotions": [
+      "grief",
+      "reflection",
+      "solemnity"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "grief-text-diagnosis-01",
+    "label": "Difficult diagnosis explanation",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Clear but painful information",
+    "whatItRepresents": "A plain-language explanation of serious bad news.",
+    "whySelected": "Useful for measuring sadness and comprehension at the same time.",
+    "expectedOutput": "High emotional weight, moderate clarity, and elevated seriousness.",
+    "text": "The scans show that the treatment is no longer stopping the disease. We need to talk honestly about what comfort, time, and support should look like from here.",
+    "emotions": [
+      "sadness",
+      "gravity",
+      "care"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "grief-text-journal-01",
+    "label": "Reflective journal passage",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Private sadness and reflection",
+    "whatItRepresents": "A first-person passage carrying loss without public performance.",
+    "whySelected": "Useful contrast against ceremonial and medical sadness.",
+    "expectedOutput": "Quiet sadness, reflection, and low external threat.",
+    "text": "I thought the room would feel empty after you left, but what surprised me was how loud it still feels with your routines missing from it.",
+    "emotions": [
+      "reflection",
+      "loss",
+      "quiet"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "joy-text-teamwin-01",
+    "label": "Team win announcement",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Shared success note",
+    "whatItRepresents": "A message celebrating a concrete team achievement.",
+    "whySelected": "A direct, broadly understandable benchmark for positive collective emotion.",
+    "expectedOutput": "Positive activation, pride, and communal lift.",
+    "text": "We got it. The client approved the proposal this morning, and the work you put in over the last two weeks absolutely changed the outcome.",
+    "emotions": [
+      "joy",
+      "pride",
+      "team"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "joy-text-toast-01",
+    "label": "Wedding toast snippet",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Warm celebratory speech",
+    "whatItRepresents": "A short line designed to feel affectionate, playful, and grateful.",
+    "whySelected": "Good benchmark for joy mixed with warmth instead of hype.",
+    "expectedOutput": "Warmth, joy, and socially positive engagement.",
+    "text": "You two make life around you feel brighter and more possible. It is a gift to watch your joy become a home other people can feel too.",
+    "emotions": [
+      "joy",
+      "warmth",
+      "gratitude"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "joy-text-party-01",
+    "label": "Surprise party invite",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Playful excitement",
+    "whatItRepresents": "A short invitation meant to feel energetic and upbeat.",
+    "whySelected": "Useful for lighter joy and informal positive momentum.",
+    "expectedOutput": "High positive valence, anticipation, and light social energy.",
+    "text": "Don’t tell Maya, but we’re meeting on the roof at 7 with cake, photos, and the playlist she always steals back from everyone else.",
+    "emotions": [
+      "playful",
+      "joy",
+      "anticipation"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "joy-text-thankyou-01",
+    "label": "Heartfelt thank-you",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Gratitude-led positivity",
+    "whatItRepresents": "A note of appreciation that feels personal rather than formulaic.",
+    "whySelected": "Gratitude is a softer positive state than hype or applause.",
+    "expectedOutput": "Warm positive valence, gratitude, and moderate social closeness.",
+    "text": "Thank you for carrying more than your share when the week got messy. I noticed it, and it changed how bearable the whole thing felt.",
+    "emotions": [
+      "gratitude",
+      "joy",
+      "warmth"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "calm-text-breathing-01",
+    "label": "Breathing exercise prompt",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Calm baseline text",
+    "whatItRepresents": "A short regulation prompt designed to lower arousal.",
+    "whySelected": "Useful benchmark for intentional downshifting of attention and pace.",
+    "expectedOutput": "Low arousal, gentle focus, and lower perceived threat.",
+    "text": "Inhale for four, hold for four, and exhale for six. Keep your shoulders loose and let the next breath arrive without forcing it.",
+    "emotions": [
+      "calm",
+      "regulation",
+      "quiet"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "calm-text-bedtime-01",
+    "label": "Bedtime routine guidance",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Sleep-friendly instruction",
+    "whatItRepresents": "A softly phrased routine intended to reduce activation late in the day.",
+    "whySelected": "Good baseline for calm instruction without urgency or persuasion.",
+    "expectedOutput": "Low arousal, quiet guidance, and low cognitive friction.",
+    "text": "Dim the lights, put your phone face down, and pick one simple thing for tomorrow morning. Your only job tonight is to let the day get smaller.",
+    "emotions": [
+      "rest",
+      "calm",
+      "softness"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "calm-text-museum-01",
+    "label": "Neutral museum label",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Low-drama information baseline",
+    "whatItRepresents": "A factual explanatory passage with little emotional push.",
+    "whySelected": "Useful boredom and low-arousal contrast against high-salience copy.",
+    "expectedOutput": "Low arousal, moderate comprehension, and minimal emotional movement.",
+    "text": "This ceramic vessel was made in the late nineteenth century and used for storing water during travel. Its narrow neck reduced spillage while the wide base improved stability.",
+    "emotions": [
+      "neutral",
+      "information",
+      "baseline"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "calm-text-product-01",
+    "label": "Neutral product description",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Low-stimulation commerce baseline",
+    "whatItRepresents": "A plain factual description without persuasive urgency.",
+    "whySelected": "Useful for a deliberately low-excitement benchmark.",
+    "expectedOutput": "Low arousal, moderate clarity, and low memorability.",
+    "text": "This notebook has a linen cover, 160 pages, and a lay-flat binding. It is available in three sizes and comes in soft blue, charcoal, and sand.",
+    "emotions": [
+      "neutral",
+      "calm",
+      "flat"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "civic-text-recycling-01",
+    "label": "Recycling PSA copy",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Public-interest persuasion",
+    "whatItRepresents": "A short civic message asking for small daily behavior change.",
+    "whySelected": "Useful contrast against commercial persuasion and authority warnings.",
+    "expectedOutput": "Moderate motivation, prosocial framing, and low threat.",
+    "text": "Rinse the container, sort it once, and keep the block cleaner for everyone after you. Small habits scale faster than big promises.",
+    "emotions": [
+      "responsibility",
+      "community",
+      "gentle-persuasion"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "civic-text-vote-01",
+    "label": "Voter turnout reminder",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Civic participation prompt",
+    "whatItRepresents": "A nonpartisan note encouraging one specific civic action.",
+    "whySelected": "Useful for testing participation language without commercial framing.",
+    "expectedOutput": "Moderate motivation, civic seriousness, and clear action focus.",
+    "text": "Polls close at 7 PM. If you are already registered, bring your ID, confirm your location now, and give yourself enough time to stay in line.",
+    "emotions": [
+      "responsibility",
+      "civic",
+      "participation"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "civic-text-stormprep-01",
+    "label": "Storm preparedness reminder",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Preparedness message",
+    "whatItRepresents": "A public-safety prompt that aims to motivate calm preparation.",
+    "whySelected": "Good benchmark for persuasion through responsibility instead of panic.",
+    "expectedOutput": "Moderate urgency, strong action orientation, and practical focus.",
+    "text": "Charge your phone, fill one clean bottle with water, and move important documents away from the windows before nightfall. Preparation feels small until you need it.",
+    "emotions": [
+      "preparedness",
+      "responsibility",
+      "focus"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "civic-text-cleanup-01",
+    "label": "Community cleanup invitation",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Neighborhood mobilization",
+    "whatItRepresents": "A short message that frames civic participation as tangible and local.",
+    "whySelected": "A clear public-interest use case that is easy to understand and easy to compare.",
+    "expectedOutput": "Prosocial motivation, moderate warmth, and community orientation.",
+    "text": "Bring gloves if you have them and meet us at the corner lot at 9 AM. Two hours from twenty people will change how this block looks for the rest of the month.",
+    "emotions": [
+      "community",
+      "participation",
+      "care"
+    ],
+    "modality": "text",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "urgency-text-amber-alert-01",
+    "label": "Amber alert phone notification",
+    "modality": "text",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Amber alert phone notification",
+    "whatItRepresents": "A mobile emergency alert built to compress identity, location, and action into one fast message.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: urgency, fear, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "urgency",
+      "fear",
+      "focus"
+    ],
+    "text": "Amber Alert: White Honda Civic, plate 4LQX219, last seen heading east on I-80 with a 7-year-old girl in the back seat. Call 911 immediately if spotted.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "reassurance-text-discharge-01",
+    "label": "Hospital discharge reassurance",
+    "modality": "text",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Hospital discharge reassurance",
+    "whatItRepresents": "A calm medical note that balances reassurance with clear next steps.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: care, safety, and relief with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "care",
+      "safety",
+      "relief"
+    ],
+    "text": "Your scans do not show anything dangerous tonight. Go home, rest, drink water, and come back immediately if the pain gets sharper or you start feeling short of breath.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "inspiration-text-firstday-01",
+    "label": "First-day welcome note",
+    "modality": "text",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "First-day welcome note",
+    "whatItRepresents": "A short welcome message that turns uncertainty into forward motion.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: hope, confidence, and momentum with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "hope",
+      "confidence",
+      "momentum"
+    ],
+    "text": "You do not need to know everything on day one. You only need to stay curious, ask clean questions, and keep moving until the room starts to feel like yours too.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "friction-text-contract-01",
+    "label": "Firm contract correction",
+    "modality": "text",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Firm contract correction",
+    "whatItRepresents": "A professional correction that is clear, necessary, and socially sharp.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: tension, assertion, and distance with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "tension",
+      "assertion",
+      "distance"
+    ],
+    "text": "We cannot approve this version because the payment terms changed after review. Restore the original language or send a redlined revision that makes every change explicit.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "clarity-text-password-reset-01",
+    "label": "Password reset instructions",
+    "modality": "text",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Password reset instructions",
+    "whatItRepresents": "A short procedural instruction set for a familiar support task.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: clarity, ease, and confidence with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "clarity",
+      "ease",
+      "confidence"
+    ],
+    "text": "Open the reset email, tap the blue button, and choose a new password with at least twelve characters. When the confirmation screen appears, return to the app and sign in again.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "suspense-text-elevator-01",
+    "label": "Elevator stopped between floors",
+    "modality": "text",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Elevator stopped between floors",
+    "whatItRepresents": "A compact scene built to escalate tension through small sensory changes.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: unease, anticipation, and curiosity with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "unease",
+      "anticipation",
+      "curiosity"
+    ],
+    "text": "The elevator stopped so gently that no one screamed at first. Then the lights dimmed, and a voice from the speaker asked for someone who was not on the manifest.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "grief-text-empty-chair-01",
+    "label": "Empty chair reflection",
+    "modality": "text",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Empty chair reflection",
+    "whatItRepresents": "A brief reflective passage about absence in an ordinary room.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: loss, reflection, and sadness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "loss",
+      "reflection",
+      "sadness"
+    ],
+    "text": "I keep reaching for the chair before I remember why it stays empty now. The room still knows your shape better than I do.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "joy-text-graduation-01",
+    "label": "Graduation congratulations",
+    "modality": "text",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Graduation congratulations",
+    "whatItRepresents": "A celebratory note grounded in earned progress rather than hype.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: pride, joy, and warmth with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "pride",
+      "joy",
+      "warmth"
+    ],
+    "text": "You kept going long after the exciting part wore off, and that matters as much as today does. Enjoy the cap, the photos, and the fact that you carried yourself here on purpose.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "calm-text-parkbench-01",
+    "label": "Quiet park observation",
+    "modality": "text",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Quiet park observation",
+    "whatItRepresents": "A low-arousal observational passage meant to slow the reader down.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: calm, stillness, and ease with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "calm",
+      "stillness",
+      "ease"
+    ],
+    "text": "The bench is warm from the sun, the path is nearly empty, and nothing in this moment needs to be solved quickly. Stay here long enough for your breathing to match the trees.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "civic-text-blood-drive-01",
+    "label": "Blood drive reminder",
+    "modality": "text",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Blood drive reminder",
+    "whatItRepresents": "A public-interest prompt tied to a concrete local action.",
+    "whySelected": "Added to round the library out to five authored text examples per use-case group while keeping the language concise and context-free.",
+    "expectedOutput": "Expected read: responsibility, care, and community with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "responsibility",
+      "care",
+      "community"
+    ],
+    "text": "The mobile blood drive opens at 10 AM in the east parking lot. If you are healthy today, one appointment can cover several patients before the week is over.",
+    "sourceLabel": null,
+    "sourceUrl": null,
+    "previewUrl": null,
+    "durationSeconds": null
+  },
+  {
+    "id": "audio-suspense-door-knock-01",
+    "label": "Unexpected door knock",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Unexpected door knock",
+    "whatItRepresents": "A short threshold cue that instantly suggests someone has arrived or interrupted the scene.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: alertness, anticipation, and tension with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "alertness",
+      "anticipation",
+      "tension"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Knock on door.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Knock_on_door.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/28/Knock_on_door.wav",
+    "durationSeconds": 3.712
+  },
+  {
+    "id": "audio-urgency-apollo-problem-01",
+    "label": "Apollo 13 crisis line",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Apollo 13 crisis line",
+    "whatItRepresents": "A short audio cue centered on apollo 13 crisis line that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 17.1s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: urgency, stress, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "urgency",
+      "stress",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Apollo 13 crisis line",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/574928main_houston_problem.mp3",
+    "durationSeconds": 17.110208
+  },
+  {
+    "id": "audio-inspiration-sts135-launch-01",
+    "label": "Shuttle launch roar",
+    "modality": "audio",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Shuttle launch roar",
+    "whatItRepresents": "A short audio cue centered on shuttle launch roar that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 15.7s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: momentum, power, and anticipation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "momentum",
+      "power",
+      "anticipation"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Shuttle launch roar",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/577774main_STS-135Launchringtone-v2.mp3",
+    "durationSeconds": 15.7385
+  },
+  {
+    "id": "audio-suspense-sputnik-beep-01",
+    "label": "Sputnik beacon beeps",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Sputnik beacon beeps",
+    "whatItRepresents": "A short audio cue centered on sputnik beacon beeps that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 4.4s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: anticipation, mystery, and signal with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "anticipation",
+      "mystery",
+      "signal"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Sputnik beacon beeps",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/578626main_sputnik-beep.mp3",
+    "durationSeconds": 4.392
+  },
+  {
+    "id": "audio-clarity-garage-door-01",
+    "label": "Garage door opening",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Garage door opening",
+    "whatItRepresents": "A familiar motorized household cue with a clear start, motion, and stop profile.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: recognition, orientation, and routine with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "recognition",
+      "orientation",
+      "routine"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Garage door opening.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Garage_door_opening.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Garage_door_opening.ogg",
+    "durationSeconds": 8.411428571428571
+  },
+  {
+    "id": "audio-clarity-coins-moneybox-01",
+    "label": "Coins dropped in a metal box",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Coins dropped in a metal box",
+    "whatItRepresents": "A recognizable money-drop sound with countable impacts and a strong metallic texture.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: recognition, counting, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "recognition",
+      "counting",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Coins dropped in metallic moneybox.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Coins_dropped_in_metallic_moneybox.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2d/Coins_dropped_in_metallic_moneybox.ogg",
+    "durationSeconds": 7.366530612244898
+  },
+  {
+    "id": "audio-inspiration-godspeed-01",
+    "label": "Godspeed sendoff",
+    "modality": "audio",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Godspeed sendoff",
+    "whatItRepresents": "A short audio cue centered on godspeed sendoff that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 2.3s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: confidence, hope, and resolve with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "confidence",
+      "hope",
+      "resolve"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Godspeed sendoff",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/582368main_Mercury-6_God-Speed.mp3",
+    "durationSeconds": 2.272625
+  },
+  {
+    "id": "audio-joy-cash-register-01",
+    "label": "Cash register chime",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Cash register chime",
+    "whatItRepresents": "A classic transaction cue that signals completion or reward almost instantly.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: reward, completion, and satisfaction with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "reward",
+      "completion",
+      "satisfaction"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Cash register.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cash_register.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Cash_register.ogg",
+    "durationSeconds": 2.231519274376417
+  },
+  {
+    "id": "audio-urgency-aurora-liftoff-01",
+    "label": "Aurora liftoff call",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Aurora liftoff call",
+    "whatItRepresents": "A short audio cue centered on aurora liftoff call that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 5.5s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: alert, drive, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "alert",
+      "drive",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Aurora liftoff call",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/582371main_Aurora-7_Liftoff.mp3",
+    "durationSeconds": 5.511833
+  },
+  {
+    "id": "audio-inspiration-jfk-speech-01",
+    "label": "Moonshot leadership line",
+    "modality": "audio",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Moonshot leadership line",
+    "whatItRepresents": "A short audio cue centered on moonshot leadership line that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 27.1s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: ambition, inspiration, and drive with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "ambition",
+      "inspiration",
+      "drive"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Moonshot leadership line",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/586447main_JFKwechoosemoonspeech.mp3",
+    "durationSeconds": 27.089
+  },
+  {
+    "id": "audio-clarity-camera-shutter-01",
+    "label": "Camera shutter click",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Camera shutter click",
+    "whatItRepresents": "A crisp photographic shutter cue that reads as capture, focus, and precision.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: precision, recognition, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "precision",
+      "recognition",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Canon T50 shutter noise.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Canon_T50_shutter_noise.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/88/Canon_T50_shutter_noise.ogg",
+    "durationSeconds": 3.8410884353741497
+  },
+  {
+    "id": "audio-urgency-glass-break-01",
+    "label": "Glass breaking",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Glass breaking",
+    "whatItRepresents": "A sudden break cue that reads as disruption or damage on first exposure.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: alarm, startle, and concern with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "alarm",
+      "startle",
+      "concern"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Glass breaking (Gravity Sound).wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Glass_breaking_(Gravity_Sound).wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/af/Glass_breaking_%28Gravity_Sound%29.wav",
+    "durationSeconds": 1.486077097505669
+  },
+  {
+    "id": "audio-joy-bicycle-bell-01",
+    "label": "Bicycle bell ring",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Bicycle bell ring",
+    "whatItRepresents": "A bright bicycle bell cue that suggests motion, approach, and lightness.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: playfulness, movement, and brightness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "playfulness",
+      "movement",
+      "brightness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Classic Bicycle Bell recorded by Frick & Traa.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Classic_Bicycle_Bell_recorded_by_Frick_%26_Traa.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e6/Classic_Bicycle_Bell_recorded_by_Frick_%26_Traa.wav",
+    "durationSeconds": 2.7529166666666667
+  },
+  {
+    "id": "audio-suspense-owl-hoot-01",
+    "label": "Night owl hoot",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Night owl hoot",
+    "whatItRepresents": "A nighttime animal cue that quickly creates distance, darkness, and uncertainty.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: mystery, night, and tension with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "mystery",
+      "night",
+      "tension"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Maghreb owl hooting.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Maghreb_owl_hooting.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/94/Maghreb_owl_hooting.wav",
+    "durationSeconds": 7.509333333333333
+  },
+  {
+    "id": "audio-civic-sofia-takeoff-01",
+    "label": "Aircraft takeoff run",
+    "modality": "audio",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Aircraft takeoff run",
+    "whatItRepresents": "A short audio cue centered on aircraft takeoff run that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 25.7s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: engineering, motion, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "engineering",
+      "motion",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "NASA Historical Sounds — Aircraft takeoff run",
+    "sourceUrl": "https://www.nasa.gov/historical-sounds/",
+    "previewUrl": "https://www.nasa.gov/wp-content/uploads/2015/01/sofia_takeoff_audio.mp3",
+    "durationSeconds": 25.697625
+  },
+  {
+    "id": "audio-joy-laughter-commons-01",
+    "label": "Human laughter burst",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Human laughter burst",
+    "whatItRepresents": "A short audio cue centered on human laughter burst that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 16.5s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: joy, laughter, and social with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "joy",
+      "laughter",
+      "social"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Laughter.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Laughter.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c6/Laughter.ogg",
+    "durationSeconds": 16.483265306122448
+  },
+  {
+    "id": "audio-urgency-steam-whistle-01",
+    "label": "Steam whistle blast",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Steam whistle blast",
+    "whatItRepresents": "A long industrial whistle cue that feels like a warning or departure signal.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: warning, pressure, and activation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "warning",
+      "pressure",
+      "activation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Steam Whistle at Georgia Tech.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Steam_Whistle_at_Georgia_Tech.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Steam_Whistle_at_Georgia_Tech.ogg",
+    "durationSeconds": 19.925333333333334
+  },
+  {
+    "id": "audio-civic-community-clapping-01",
+    "label": "Community clapping swell",
+    "modality": "audio",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Community clapping swell",
+    "whatItRepresents": "A short audio cue centered on community clapping swell that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 28.0s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: community, approval, and lift with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "community",
+      "approval",
+      "lift"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Clapping_for_Carers_in_Oxford,_April_2020.opus",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Clapping_for_Carers_in_Oxford,_April_2020.opus",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Clapping_for_Carers_in_Oxford%2C_April_2020.opus",
+    "durationSeconds": 28.004333333333335
+  },
+  {
+    "id": "audio-grief-crying-commons-01",
+    "label": "Human sobbing cue",
+    "modality": "audio",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Human sobbing cue",
+    "whatItRepresents": "A short audio cue centered on human sobbing cue that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 7.8s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: grief, pain, and distress with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "grief",
+      "pain",
+      "distress"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Male_crying_and_weeping.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Male_crying_and_weeping.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e1/Male_crying_and_weeping.ogg",
+    "durationSeconds": 7.758412698412698
+  },
+  {
+    "id": "audio-urgency-alarm-siren-01",
+    "label": "Alarm siren loop",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Alarm siren loop",
+    "whatItRepresents": "A short audio cue centered on alarm siren loop that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 10.1s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: warning, urgency, and alarm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "warning",
+      "urgency",
+      "alarm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Alarm_or_siren.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alarm_or_siren.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/81/Alarm_or_siren.ogg",
+    "durationSeconds": 10.057142857142857
+  },
+  {
+    "id": "audio-suspense-heartbeat-commons-01",
+    "label": "Steady heartbeat",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Steady heartbeat",
+    "whatItRepresents": "A short audio cue centered on steady heartbeat that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 21.5s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: tension, anticipation, and body-awareness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "tension",
+      "anticipation",
+      "body-awareness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Heartbeat.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Heartbeat.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/75/Heartbeat.ogg",
+    "durationSeconds": 21.54503401360544
+  },
+  {
+    "id": "audio-reassurance-irish-lullaby-01",
+    "label": "Irish lullaby phrase",
+    "modality": "audio",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Irish lullaby phrase",
+    "whatItRepresents": "A short audio cue centered on irish lullaby phrase that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 23.4s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: comfort, warmth, and rest with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "comfort",
+      "warmth",
+      "rest"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Nana_cuncheta.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nana_cuncheta.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/86/Nana_cuncheta.ogg",
+    "durationSeconds": 23.381043083900227
+  },
+  {
+    "id": "audio-clarity-page-turn-01",
+    "label": "Turning a page",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Turning a page",
+    "whatItRepresents": "A soft paper-turn cue that suggests reading, study, or controlled attention.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: focus, curiosity, and quiet with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "focus",
+      "curiosity",
+      "quiet"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Turning a page.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Turning_a_page.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Turning_a_page.ogg",
+    "durationSeconds": 3.369795918367347
+  },
+  {
+    "id": "audio-calm-windchimes-01",
+    "label": "Wind chimes in breeze",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Wind chimes in breeze",
+    "whatItRepresents": "A short audio cue centered on wind chimes in breeze that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 5.4s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: calm, quiet, and ambient with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "calm",
+      "quiet",
+      "ambient"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Windchimes.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Windchimes.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/09/Windchimes.ogg",
+    "durationSeconds": 5.353786848072563
+  },
+  {
+    "id": "audio-joy-referee-whistle-01",
+    "label": "Referee whistle blast",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Referee whistle blast",
+    "whatItRepresents": "A sports whistle cue that signals action, reset, or kickoff almost instantly.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: competition, activation, and anticipation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "competition",
+      "activation",
+      "anticipation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — 218318 splicesound referee-whistle-blow-gymnasium.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/218318_splicesound_referee-whistle-blow-gymnasium.wav",
+    "durationSeconds": 3.32925
+  },
+  {
+    "id": "audio-calm-cow-moo-01",
+    "label": "Single cow moo",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Single cow moo",
+    "whatItRepresents": "A brief farm-animal cue that reads as rural, open, and low-pressure.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: pastoral, familiarity, and ease with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "pastoral",
+      "familiarity",
+      "ease"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Single Cow Moo.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Single_Cow_Moo.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Single_Cow_Moo.ogg",
+    "durationSeconds": 3.768
+  },
+  {
+    "id": "audio-friction-door-slam-01",
+    "label": "Abrupt door slam",
+    "modality": "audio",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Abrupt door slam",
+    "whatItRepresents": "A blunt domestic impact cue that suggests conflict, cutoff, or sudden closure.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: abruptness, conflict, and tension with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "abruptness",
+      "conflict",
+      "tension"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Slam closet door (Gravity Sound).wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Slam_closet_door_(Gravity_Sound).wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Slam_closet_door_%28Gravity_Sound%29.wav",
+    "durationSeconds": 2.0
+  },
+  {
+    "id": "audio-friction-cat-pleading-01",
+    "label": "Pleading cat call",
+    "modality": "audio",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Pleading cat call",
+    "whatItRepresents": "A short audio cue centered on pleading cat call that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 11.9s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: need, tension, and insistence with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "need",
+      "tension",
+      "insistence"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Meow_of_a_pleading_cat.oga",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Meow_of_a_pleading_cat.oga",
+    "durationSeconds": 11.851875
+  },
+  {
+    "id": "audio-joy-rooster-crow-01",
+    "label": "Rooster crow",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Rooster crow",
+    "whatItRepresents": "A short audio cue centered on rooster crow that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 8.3s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: morning, energy, and wakefulness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "morning",
+      "energy",
+      "wakefulness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Medium_rooster_crowing.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Medium_rooster_crowing.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Medium_rooster_crowing.ogg",
+    "durationSeconds": 8.306938775510204
+  },
+  {
+    "id": "audio-calm-budgerigar-01",
+    "label": "Budgerigar chirp",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Budgerigar chirp",
+    "whatItRepresents": "A short audio cue centered on budgerigar chirp that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 4.8s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: lightness, nature, and calm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "lightness",
+      "nature",
+      "calm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Budgerigar_chirping.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Budgerigar_chirping.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Budgerigar_chirping.ogg",
+    "durationSeconds": 4.7542857142857144
+  },
+  {
+    "id": "audio-suspense-cuckoo-01",
+    "label": "Cuckoo call in trees",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Cuckoo call in trees",
+    "whatItRepresents": "A short audio cue centered on cuckoo call in trees that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 29.5s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: atmosphere, distance, and uncertainty with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "atmosphere",
+      "distance",
+      "uncertainty"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Cuckoo_singing_on_a_tree.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cuckoo_singing_on_a_tree.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/1/18/Cuckoo_singing_on_a_tree.ogg",
+    "durationSeconds": 29.53578231292517
+  },
+  {
+    "id": "audio-calm-frog-croak-01",
+    "label": "Single frog croak",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Single frog croak",
+    "whatItRepresents": "A short audio cue centered on single frog croak that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 4.4s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: wetlands, night, and ambient with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "wetlands",
+      "night",
+      "ambient"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Single_Frog_Croak.oga",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Single_Frog_Croak.oga",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Single_Frog_Croak.oga",
+    "durationSeconds": 4.367868480725623
+  },
+  {
+    "id": "audio-joy-horse-neigh-01",
+    "label": "Horse neigh",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Horse neigh",
+    "whatItRepresents": "A short audio cue centered on horse neigh that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 2.3s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: animal, energy, and movement with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "animal",
+      "energy",
+      "movement"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Wiehern.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wiehern.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/db/Wiehern.ogg",
+    "durationSeconds": 2.27265306122449
+  },
+  {
+    "id": "audio-calm-sheep-bleat-01",
+    "label": "Sheep bleat",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Sheep bleat",
+    "whatItRepresents": "A short audio cue centered on sheep bleat that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 1.1s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: pastoral, animal, and ease with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "pastoral",
+      "animal",
+      "ease"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Mudchute_sheep_1.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mudchute_sheep_1.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Mudchute_sheep_1.ogg",
+    "durationSeconds": 1.1377777777777778
+  },
+  {
+    "id": "audio-suspense-thunder-01",
+    "label": "Thunder crack",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Thunder crack",
+    "whatItRepresents": "A short audio cue centered on thunder crack that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 9.0s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: storm, tension, and anticipation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "storm",
+      "tension",
+      "anticipation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Thunder_01.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Thunder_01.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Thunder_01.ogg",
+    "durationSeconds": 9.044020833333333
+  },
+  {
+    "id": "audio-suspense-snare-rim-01",
+    "label": "Snare rim hit",
+    "modality": "audio",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Snare rim hit",
+    "whatItRepresents": "A tight percussive cue that feels like a deliberate scene marker or turn.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: build, tension, and cue with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "build",
+      "tension",
+      "cue"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Snare drum rim.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Snare_drum_rim.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Snare_drum_rim.ogg",
+    "durationSeconds": 5.045510204081633
+  },
+  {
+    "id": "audio-urgency-police-siren-01",
+    "label": "Police siren pass",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Police siren pass",
+    "whatItRepresents": "A short audio cue centered on police siren pass that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 29.2s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: alert, threat, and movement with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "alert",
+      "threat",
+      "movement"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — American_police_siren_i.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/American_police_siren_i.ogg",
+    "durationSeconds": 29.204897959183672
+  },
+  {
+    "id": "audio-friction-dog-bark-rome-01",
+    "label": "Dog barking in street",
+    "modality": "audio",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Dog barking in street",
+    "whatItRepresents": "A short audio cue centered on dog barking in street that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 17.7s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: unease, alertness, and noise with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "unease",
+      "alertness",
+      "noise"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Barking_dog_in_Rome.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Barking_dog_in_Rome.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Barking_dog_in_Rome.ogg",
+    "durationSeconds": 17.740045351473924
+  },
+  {
+    "id": "audio-friction-sneeze-01",
+    "label": "Double sneeze",
+    "modality": "audio",
+    "useCaseGroup": "Friction, discomfort, and social threat",
+    "clientUseCase": "Double sneeze",
+    "whatItRepresents": "A brief human discomfort cue that is universally recognizable even without context.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: surprise, discomfort, and concern with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "surprise",
+      "discomfort",
+      "concern"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Double sneeze (man).ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Double_sneeze_(man).ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/68/Double_sneeze_%28man%29.ogg",
+    "durationSeconds": 2.5774149659863945
+  },
+  {
+    "id": "audio-clarity-doorbell-cheap-01",
+    "label": "Cheap ding-dong doorbell",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Cheap ding-dong doorbell",
+    "whatItRepresents": "A short audio cue centered on cheap ding-dong doorbell that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 2.6s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: signal, attention, and familiarity with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "signal",
+      "attention",
+      "familiarity"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Doorbell-cheap-dingdong.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Doorbell-cheap-dingdong.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/90/Doorbell-cheap-dingdong.ogg",
+    "durationSeconds": 2.5756009070294783
+  },
+  {
+    "id": "audio-calm-clock-chime-01",
+    "label": "Clock chime",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Clock chime",
+    "whatItRepresents": "A measured bell-like cue that marks passing time without sounding urgent.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: order, stillness, and timekeeping with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "order",
+      "stillness",
+      "timekeeping"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — 415061 gsb1039 clock-chime-tubebells-handbells-vibes.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:415061_gsb1039_clock-chime-tubebells-handbells-vibes.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/01/415061_gsb1039_clock-chime-tubebells-handbells-vibes.wav",
+    "durationSeconds": 19.005532879818595
+  },
+  {
+    "id": "audio-inspiration-engine-start-01",
+    "label": "Engine start",
+    "modality": "audio",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Engine start",
+    "whatItRepresents": "A clear engine ignition cue that suggests readiness, movement, and the start of action.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: readiness, movement, and anticipation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "readiness",
+      "movement",
+      "anticipation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — 1997AccordSE enginestart.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:1997AccordSE_enginestart.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3d/1997AccordSE_enginestart.ogg",
+    "durationSeconds": 8.0
+  },
+  {
+    "id": "audio-clarity-telephone-british-01",
+    "label": "Landline telephone ring",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Landline telephone ring",
+    "whatItRepresents": "A short audio cue centered on landline telephone ring that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 23.9s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: alert, recognition, and routine with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "alert",
+      "recognition",
+      "routine"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Model_500_Telephone_British_ring.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Model_500_Telephone_British_ring.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/e/e7/Model_500_Telephone_British_ring.ogg",
+    "durationSeconds": 23.910748299319728
+  },
+  {
+    "id": "audio-clarity-tone-dial-01",
+    "label": "Phone dial tones",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Phone dial tones",
+    "whatItRepresents": "A short audio cue centered on phone dial tones that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 20.3s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: sequence, signal, and precision with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "sequence",
+      "signal",
+      "precision"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Tone_dialling_phone_germany.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tone_dialling_phone_germany.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Tone_dialling_phone_germany.ogg",
+    "durationSeconds": 20.323265306122448
+  },
+  {
+    "id": "audio-clarity-clock-ticking-01",
+    "label": "Alarm clock ticking",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Alarm clock ticking",
+    "whatItRepresents": "A short audio cue centered on alarm clock ticking that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 20.3s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: rhythm, time, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "rhythm",
+      "time",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Alarm_clock_ticking.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Alarm_clock_ticking.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/Alarm_clock_ticking.ogg",
+    "durationSeconds": 20.271020408163267
+  },
+  {
+    "id": "audio-clarity-keyboard-noise-01",
+    "label": "Keyboard typing noise",
+    "modality": "audio",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Keyboard typing noise",
+    "whatItRepresents": "A short audio cue centered on keyboard typing noise that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 22.9s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: work, rhythm, and precision with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "work",
+      "rhythm",
+      "precision"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Keyboard_noise.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Keyboard_noise.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9a/Keyboard_noise.ogg",
+    "durationSeconds": 22.89154195011338
+  },
+  {
+    "id": "audio-joy-frying-fries-01",
+    "label": "Fries sizzling in oil",
+    "modality": "audio",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Fries sizzling in oil",
+    "whatItRepresents": "A vivid frying cue that suggests heat, food, and immediate sensory reward.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: appetite, warmth, and anticipation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "appetite",
+      "warmth",
+      "anticipation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Frying fries going in and out of oil.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Frying_fries_going_in_and_out_of_oil.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4e/Frying_fries_going_in_and_out_of_oil.ogg",
+    "durationSeconds": 29.962448979591837
+  },
+  {
+    "id": "audio-calm-pouring-water-mug-01",
+    "label": "Water poured into mug",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Water poured into mug",
+    "whatItRepresents": "A short audio cue centered on water poured into mug that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 22.2s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: water, softness, and routine with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "water",
+      "softness",
+      "routine"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Pouring_water_in_mug_in_sink.ogg",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pouring_water_in_mug_in_sink.ogg",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/1/15/Pouring_water_in_mug_in_sink.ogg",
+    "durationSeconds": 22.230204081632653
+  },
+  {
+    "id": "audio-urgency-train-horn-01",
+    "label": "Train horn blast",
+    "modality": "audio",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Train horn blast",
+    "whatItRepresents": "A short audio cue centered on train horn blast that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 1.8s audio cue stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: warning, distance, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "warning",
+      "distance",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — JP-Train_horn.wav",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:JP-Train_horn.wav",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9f/JP-Train_horn.wav",
+    "durationSeconds": 1.835170068027211
+  },
+  {
+    "id": "audio-calm-ocean-waves-01",
+    "label": "Small sea waves at rocky beach",
+    "modality": "audio",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Small sea waves at rocky beach",
+    "whatItRepresents": "A short shoreline ambience cue with a gentle repeating wave pattern that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 10.0s audio cue stays under the 30-second cap, is genuinely audio-only, and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: shoreline, calm, and ambient with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "shoreline",
+      "calm",
+      "ambient"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Small_sea_waves_at_rocky_beach.opus",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Small_sea_waves_at_rocky_beach.opus",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b9/Small_sea_waves_at_rocky_beach.opus",
+    "durationSeconds": 9.9535
+  },
+  {
+    "id": "video-joy-fireworks-rome17-01",
+    "label": "Fireworks burst in Rome",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Fireworks burst in Rome",
+    "whatItRepresents": "A short visual clip centered on fireworks burst in rome that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 11.6s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: celebration, brightness, and lift with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "celebration",
+      "brightness",
+      "lift"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Fireworks_in_Rome_17.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fireworks_in_Rome_17.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/59/Fireworks_in_Rome_17.webm",
+    "durationSeconds": 11.646
+  },
+  {
+    "id": "video-urgency-safety-shower-01",
+    "label": "Safety shower procedure",
+    "modality": "video",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Safety shower procedure",
+    "whatItRepresents": "A short visual clip centered on safety shower procedure that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 5.4s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: action, focus, and urgency with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "action",
+      "focus",
+      "urgency"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Safety_shower_demonstration.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Safety_shower_demonstration.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/61/Safety_shower_demonstration.webm",
+    "durationSeconds": 5.361
+  },
+  {
+    "id": "video-clarity-handwashing-01",
+    "label": "Handwashing demonstration",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Handwashing demonstration",
+    "whatItRepresents": "A short visual clip centered on handwashing demonstration that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 23.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: clarity, instruction, and recognition with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "clarity",
+      "instruction",
+      "recognition"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Clean_hands_short.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Clean_hands_short.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/89/Clean_hands_short.webm",
+    "durationSeconds": 23.003
+  },
+  {
+    "id": "video-reassurance-duckpond-rain-01",
+    "label": "Rain by a duck pond",
+    "modality": "video",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Rain by a duck pond",
+    "whatItRepresents": "A short visual clip centered on rain by a duck pond that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 5.4s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: steady, calm, and softness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "steady",
+      "calm",
+      "softness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Rain_at_the_Duck_Pond_in_Sonoma_-_September_2022_-_Sarah_Stierch.webm",
+    "durationSeconds": 5.446
+  },
+  {
+    "id": "video-inspiration-growing-plant-01",
+    "label": "Plant growth timelapse",
+    "modality": "video",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Plant growth timelapse",
+    "whatItRepresents": "A short visual clip centered on plant growth timelapse that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 10.2s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: growth, momentum, and care with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "growth",
+      "momentum",
+      "care"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Growing_Plant_vimeo.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Growing_Plant_vimeo.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9d/Growing_Plant_vimeo.webm",
+    "durationSeconds": 10.171
+  },
+  {
+    "id": "video-suspense-moving-clouds-01",
+    "label": "Moving clouds timelapse",
+    "modality": "video",
+    "useCaseGroup": "Story pacing and suspense",
+    "clientUseCase": "Moving clouds timelapse",
+    "whatItRepresents": "A short sky timelapse that suggests a shift in weather or mood without requiring context.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: anticipation, drift, and change with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "anticipation",
+      "drift",
+      "change"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Moving clouds timelapse 1152x694x10fps.ogv",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Moving_clouds_timelapse_1152x694x10fps.ogv",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Moving_clouds_timelapse_1152x694x10fps.ogv",
+    "durationSeconds": 8.5
+  },
+  {
+    "id": "video-urgency-lightning-strike240-01",
+    "label": "Slow-motion lightning strike",
+    "modality": "video",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Slow-motion lightning strike",
+    "whatItRepresents": "A short visual clip centered on slow-motion lightning strike that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 11.3s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: danger, intensity, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "danger",
+      "intensity",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — LightningStrike240FPS.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:LightningStrike240FPS.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c2/LightningStrike240FPS.webm",
+    "durationSeconds": 11.266
+  },
+  {
+    "id": "video-grief-funeral-close-01",
+    "label": "Close funeral moment",
+    "modality": "video",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Close funeral moment",
+    "whatItRepresents": "A short visual clip centered on close funeral moment that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 13.2s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: grief, ritual, and weight with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "grief",
+      "ritual",
+      "weight"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Funeral_of_Boris_Kuznetsov_(6).webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Funeral_of_Boris_Kuznetsov_(6).webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Funeral_of_Boris_Kuznetsov_%286%29.webm",
+    "durationSeconds": 13.207
+  },
+  {
+    "id": "video-grief-bucket-drip-01",
+    "label": "Water dripping into a bucket",
+    "modality": "video",
+    "useCaseGroup": "Grief, sadness, and reflection",
+    "clientUseCase": "Water dripping into a bucket",
+    "whatItRepresents": "A lonely interior drip scene that evokes emptiness, waiting, and wear.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: loneliness, decay, and reflection with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "loneliness",
+      "decay",
+      "reflection"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Water Dripping into a Bucket in a Derelict Apartment in Canada.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Water_Dripping_into_a_Bucket_in_a_Derelict_Apartment_in_Canada.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Water_Dripping_into_a_Bucket_in_a_Derelict_Apartment_in_Canada.webm",
+    "durationSeconds": 19.65
+  },
+  {
+    "id": "video-joy-pongal-dance-01",
+    "label": "Pongal celebration dance",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Pongal celebration dance",
+    "whatItRepresents": "A short visual clip centered on pongal celebration dance that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 9.4s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: festival, joy, and community with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "festival",
+      "joy",
+      "community"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Pongal_celebration_3.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pongal_celebration_3.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/3/33/Pongal_celebration_3.webm",
+    "durationSeconds": 9.394
+  },
+  {
+    "id": "video-calm-haifa-waves-01",
+    "label": "Beach waves in Haifa",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Beach waves in Haifa",
+    "whatItRepresents": "A short visual clip centered on beach waves in haifa that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 9.5s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: water, reset, and calm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "water",
+      "reset",
+      "calm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Beaches_of_Haifa_P1010690.ogv",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beaches_of_Haifa_P1010690.ogv",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Beaches_of_Haifa_P1010690.ogv",
+    "durationSeconds": 9.5
+  },
+  {
+    "id": "video-joy-basque-dancers-01",
+    "label": "Basque dancers in Boise",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Basque dancers in Boise",
+    "whatItRepresents": "A short visual clip centered on basque dancers in boise that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 13.6s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: dance, movement, and celebration with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "dance",
+      "movement",
+      "celebration"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Basque_dancers_in_Boise.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Basque_dancers_in_Boise.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Basque_dancers_in_Boise.webm",
+    "durationSeconds": 13.564
+  },
+  {
+    "id": "video-joy-paper-airplanes-01",
+    "label": "Paper airplanes in flight",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Paper airplanes in flight",
+    "whatItRepresents": "A simple playful action that remains clear and legible without any extra framing.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: play, lightness, and curiosity with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "play",
+      "lightness",
+      "curiosity"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Paper-airplanes.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paper-airplanes.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/09/Paper-airplanes.webm",
+    "durationSeconds": 20.0
+  },
+  {
+    "id": "video-calm-lake-fountain-01",
+    "label": "Lake fountain spray",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Lake fountain spray",
+    "whatItRepresents": "A bright fountain scene with steady motion and a very low-ambiguity visual rhythm.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: flow, ease, and brightness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "flow",
+      "ease",
+      "brightness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Fountain on Tikhoe Lake in Svetlogorsk.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fountain_on_Tikhoe_Lake_in_Svetlogorsk.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b0/Fountain_on_Tikhoe_Lake_in_Svetlogorsk.webm",
+    "durationSeconds": 25.633
+  },
+  {
+    "id": "video-joy-bird-feeding-01",
+    "label": "Feeding birds by the waterfront",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Feeding birds by the waterfront",
+    "whatItRepresents": "A playful feeding scene where the animal motion is obvious without any narration.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: delight, playfulness, and motion with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "delight",
+      "playfulness",
+      "motion"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Feeding birds with style in Mazatlan.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Feeding_birds_with_style_in_Mazatlan.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Feeding_birds_with_style_in_Mazatlan.webm",
+    "durationSeconds": 24.901
+  },
+  {
+    "id": "video-urgency-airplane-landing-01",
+    "label": "Airplane landing timelapse",
+    "modality": "video",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Airplane landing timelapse",
+    "whatItRepresents": "A rapid arrival clip where the landing action is instantly legible.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: speed, arrival, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "speed",
+      "arrival",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Airplane Landing Timelapse.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Airplane_Landing_Timelapse.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/aa/Airplane_Landing_Timelapse.webm",
+    "durationSeconds": 3.133
+  },
+  {
+    "id": "video-civic-pedestrian-signal-01",
+    "label": "Pedestrian signal countdown",
+    "modality": "video",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Pedestrian signal countdown",
+    "whatItRepresents": "A public-infrastructure cue that clearly communicates wait-go timing.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: instruction, attention, and timing with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "instruction",
+      "attention",
+      "timing"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — June 2023 pedestrian and bicycle signal in Kaohsiung.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:June_2023_pedestrian_and_bicycle_signal_in_Kaohsiung.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6b/June_2023_pedestrian_and_bicycle_signal_in_Kaohsiung.webm",
+    "durationSeconds": 8.024000000000001
+  },
+  {
+    "id": "video-calm-ocean-iceland-01",
+    "label": "Ocean waves in Iceland",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Ocean waves in Iceland",
+    "whatItRepresents": "A short visual clip centered on ocean waves in iceland that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 8.7s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: water, calm, and open-space with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "water",
+      "calm",
+      "open-space"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Ocean_waves_at_Lækjavik_beach,_Iceland.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ocean_waves_at_L%C3%A6kjavik_beach,_Iceland.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/9b/Ocean_waves_at_L%C3%A6kjavik_beach%2C_Iceland.webm",
+    "durationSeconds": 8.661
+  },
+  {
+    "id": "video-calm-waterfall-left-01",
+    "label": "Waterfall close view left",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Waterfall close view left",
+    "whatItRepresents": "A short visual clip centered on waterfall close view left that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 4.2s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: water, motion, and reset with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "water",
+      "motion",
+      "reset"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Bov_waterfall_(left).webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bov_waterfall_(left).webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/0/02/Bov_waterfall_%28left%29.webm",
+    "durationSeconds": 4.1610000000000005
+  },
+  {
+    "id": "video-calm-river-flow-01",
+    "label": "River flow in North Sumatra",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "River flow in North Sumatra",
+    "whatItRepresents": "A steady river scene with continuous natural motion and very low ambiguity.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: continuity, ease, and nature with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "continuity",
+      "ease",
+      "nature"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — River flow of Bahorok river Bukit Lawang North Sumatra.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:River_flow_of_Bahorok_river_Bukit_Lawang_North_Sumatra.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/60/River_flow_of_Bahorok_river_Bukit_Lawang_North_Sumatra.webm",
+    "durationSeconds": 10.043000000000001
+  },
+  {
+    "id": "video-urgency-helicopter-landing-01",
+    "label": "Helicopter landing",
+    "modality": "video",
+    "useCaseGroup": "Urgency and immediate threat",
+    "clientUseCase": "Helicopter landing",
+    "whatItRepresents": "A direct landing clip with strong motion cues and an immediate sense of arrival.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: approach, noise, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "approach",
+      "noise",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Helicopter landing mason bay nz.ogv",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Helicopter_landing_mason_bay_nz.ogv",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Helicopter_landing_mason_bay_nz.ogv",
+    "durationSeconds": 23.0
+  },
+  {
+    "id": "video-inspiration-drosera-flytrap-01",
+    "label": "Carnivorous plant catching fly",
+    "modality": "video",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Carnivorous plant catching fly",
+    "whatItRepresents": "A short visual clip centered on carnivorous plant catching fly that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 21.7s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: precision, growth, and interest with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "precision",
+      "growth",
+      "interest"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Drosera_binata_Timelapse_catching_fly.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Drosera_binata_Timelapse_catching_fly.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/93/Drosera_binata_Timelapse_catching_fly.webm",
+    "durationSeconds": 21.669
+  },
+  {
+    "id": "video-clarity-candle-lighting-01",
+    "label": "Lighting and blowing out candle",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Lighting and blowing out candle",
+    "whatItRepresents": "A short visual clip centered on lighting and blowing out candle that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 22.7s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: sequence, cause-and-effect, and recognition with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "sequence",
+      "cause-and-effect",
+      "recognition"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — 028_Lighting_and_blowing_of_a_candle_(normal_speed)_Video_by_Giles_Laurent.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:028_Lighting_and_blowing_of_a_candle_(normal_speed)_Video_by_Giles_Laurent.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a7/028_Lighting_and_blowing_of_a_candle_%28normal_speed%29_Video_by_Giles_Laurent.webm",
+    "durationSeconds": 22.706
+  },
+  {
+    "id": "video-civic-tea-making-01",
+    "label": "Traditional tea making",
+    "modality": "video",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Traditional tea making",
+    "whatItRepresents": "A short visual clip centered on traditional tea making that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 16.8s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: craft, care, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "craft",
+      "care",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Traditional_Tea_Making_01.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Traditional_Tea_Making_01.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7f/Traditional_Tea_Making_01.webm",
+    "durationSeconds": 16.768
+  },
+  {
+    "id": "video-clarity-teleprinter-01",
+    "label": "Electric teleprinter working",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Electric teleprinter working",
+    "whatItRepresents": "A short visual clip centered on electric teleprinter working that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 9.3s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: mechanism, rhythm, and recognition with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "mechanism",
+      "rhythm",
+      "recognition"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — The_electric_teleprinter_Automatik_Lo_133.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_electric_teleprinter_Automatik_Lo_133.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/8b/The_electric_teleprinter_Automatik_Lo_133.webm",
+    "durationSeconds": 9.261000000000001
+  },
+  {
+    "id": "video-clarity-drawing-eight-01",
+    "label": "Drawing an eight",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Drawing an eight",
+    "whatItRepresents": "A short visual clip centered on drawing an eight that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 9.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: shape, clarity, and teaching with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "shape",
+      "clarity",
+      "teaching"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Person_drawing_a_eight_out_of_a_tin.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Person_drawing_a_eight_out_of_a_tin.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/3/30/Person_drawing_a_eight_out_of_a_tin.webm",
+    "durationSeconds": 9.027000000000001
+  },
+  {
+    "id": "video-clarity-watch-movement-01",
+    "label": "Watch movement close-up",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Watch movement close-up",
+    "whatItRepresents": "A macro mechanical motion clip that makes precision and timing visually obvious.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: precision, timing, and focus with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "precision",
+      "timing",
+      "focus"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Watch Movement.ogv",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Watch_Movement.ogv",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3b/Watch_Movement.ogv",
+    "durationSeconds": 14.666432
+  },
+  {
+    "id": "video-civic-go-train-arrival-01",
+    "label": "Go train arrival",
+    "modality": "video",
+    "useCaseGroup": "Public-interest persuasion and civic responsibility",
+    "clientUseCase": "Go train arrival",
+    "whatItRepresents": "A short visual clip centered on go train arrival that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 24.3s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: public-space, motion, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "public-space",
+      "motion",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Go_Train_arriving_into_downtown_Toronto.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Go_Train_arriving_into_downtown_Toronto.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/83/Go_Train_arriving_into_downtown_Toronto.webm",
+    "durationSeconds": 24.266000000000002
+  },
+  {
+    "id": "video-reassurance-boat-docking-01",
+    "label": "Boat easing into the dock",
+    "modality": "video",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Boat easing into the dock",
+    "whatItRepresents": "A gentle docking clip where slowing, approach, and settling are easy to read.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: arrival, settling, and ease with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "arrival",
+      "settling",
+      "ease"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — BoatOnDock.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BoatOnDock.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/BoatOnDock.webm",
+    "durationSeconds": 14.172
+  },
+  {
+    "id": "video-clarity-noodle-cooking-01",
+    "label": "Noodle cooking close-up",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Noodle cooking close-up",
+    "whatItRepresents": "A simple preparation clip with a visible cooking action that reads clearly without narration.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: process, anticipation, and attention with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "process",
+      "anticipation",
+      "attention"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Noodle cooking 1 2020-05-18.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Noodle_cooking_1_2020-05-18.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/6e/Noodle_cooking_1_2020-05-18.webm",
+    "durationSeconds": 20.334
+  },
+  {
+    "id": "video-clarity-washing-machine-01",
+    "label": "Washing machine in motion",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Washing machine in motion",
+    "whatItRepresents": "A household appliance loop with instantly recognizable rotation and routine.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: recognition, routine, and rotation with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "recognition",
+      "routine",
+      "rotation"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — The washing machine that is being operated.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_washing_machine_that_is_being_operated.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/a2/The_washing_machine_that_is_being_operated.webm",
+    "durationSeconds": 23.612000000000002
+  },
+  {
+    "id": "video-joy-racing-bicycle-01",
+    "label": "Cyclist racing past camera",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Cyclist racing past camera",
+    "whatItRepresents": "A short visual clip centered on cyclist racing past camera that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 5.2s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: speed, movement, and energy with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "speed",
+      "movement",
+      "energy"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Man_on_racing_bicycle_driving_on_side_of_rowing_venue_Regattastrecke_Oberschleißheim_near_Munich,_Germany.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Man_on_racing_bicycle_driving_on_side_of_rowing_venue_Regattastrecke_Oberschlei%C3%9Fheim_near_Munich,_Germany.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Man_on_racing_bicycle_driving_on_side_of_rowing_venue_Regattastrecke_Oberschlei%C3%9Fheim_near_Munich%2C_Germany.webm",
+    "durationSeconds": 5.163
+  },
+  {
+    "id": "video-joy-basketball-running-01",
+    "label": "Basketball fast break",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Basketball fast break",
+    "whatItRepresents": "A short visual clip centered on basketball fast break that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 6.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: sport, energy, and drive with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "sport",
+      "energy",
+      "drive"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Special_Olympics_Basketball_running_2024.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Special_Olympics_Basketball_running_2024.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/d/d7/Special_Olympics_Basketball_running_2024.webm",
+    "durationSeconds": 6.033
+  },
+  {
+    "id": "video-joy-baganda-dance-01",
+    "label": "Baganda traditional dance",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Baganda traditional dance",
+    "whatItRepresents": "A short visual clip centered on baganda traditional dance that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 24.6s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: dance, festival, and community with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "dance",
+      "festival",
+      "community"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Baganda_traditional_dance_05.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Baganda_traditional_dance_05.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/4/4c/Baganda_traditional_dance_05.webm",
+    "durationSeconds": 24.633
+  },
+  {
+    "id": "video-joy-batwa-dance-01",
+    "label": "Batwa cultural dance",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Batwa cultural dance",
+    "whatItRepresents": "A short visual clip centered on batwa cultural dance that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 12.9s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: movement, celebration, and community with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "movement",
+      "celebration",
+      "community"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Batwa_cultural_dance_1.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Batwa_cultural_dance_1.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/c/cc/Batwa_cultural_dance_1.webm",
+    "durationSeconds": 12.869
+  },
+  {
+    "id": "video-joy-african-drum-festival-01",
+    "label": "African drum festival",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "African drum festival",
+    "whatItRepresents": "A short visual clip centered on african drum festival that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 23.7s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: rhythm, celebration, and crowd with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "rhythm",
+      "celebration",
+      "crowd"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — African_Drum_Festival_2.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:African_Drum_Festival_2.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/7/7d/African_Drum_Festival_2.webm",
+    "durationSeconds": 23.723
+  },
+  {
+    "id": "video-joy-drum-dancing-01",
+    "label": "Drum dancing performance",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Drum dancing performance",
+    "whatItRepresents": "A short visual clip centered on drum dancing performance that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 10.1s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: performance, movement, and rhythm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "performance",
+      "movement",
+      "rhythm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Drum_dancing,_Gjoa_Haven,_2019_-_01_(cropped).webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Drum_dancing,_Gjoa_Haven,_2019_-_01_(cropped).webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Drum_dancing%2C_Gjoa_Haven%2C_2019_-_01_%28cropped%29.webm",
+    "durationSeconds": 10.121
+  },
+  {
+    "id": "video-inspiration-beehive-01",
+    "label": "Beehive entrance activity",
+    "modality": "video",
+    "useCaseGroup": "Inspiration and forward momentum",
+    "clientUseCase": "Beehive entrance activity",
+    "whatItRepresents": "A dense hive-motion clip that reads as organized activity and constant coordinated effort.",
+    "whySelected": "Selected because this short public clip stays under the 30-second cap, reads clearly on first exposure, and removes a previously repeated media family from the curated set.",
+    "expectedOutput": "Expected read: focus, collective-work, and motion with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "focus",
+      "collective-work",
+      "motion"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Bees-hive-Japan-aug2017.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bees-hive-Japan-aug2017.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/22/Bees-hive-Japan-aug2017.webm",
+    "durationSeconds": 15.491
+  },
+  {
+    "id": "video-calm-cat-selfcleaning-01",
+    "label": "Cat self-cleaning",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Cat self-cleaning",
+    "whatItRepresents": "A short visual clip centered on cat self-cleaning that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 14.1s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: routine, quiet, and calm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "routine",
+      "quiet",
+      "calm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Cat_Self-Cleaning_1_2016-07-26.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cat_Self-Cleaning_1_2016-07-26.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b2/Cat_Self-Cleaning_1_2016-07-26.webm",
+    "durationSeconds": 14.114
+  },
+  {
+    "id": "video-calm-fish-swimming-01",
+    "label": "Fish swimming in shallow water",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Fish swimming in shallow water",
+    "whatItRepresents": "A short visual clip centered on fish swimming in shallow water that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 23.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: flow, water, and quiet with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "flow",
+      "water",
+      "quiet"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Common_nase_(Chondrostoma_nasus)_swimming_in_the_shallow_water_close_up.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Common_nase_(Chondrostoma_nasus)_swimming_in_the_shallow_water_close_up.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/8/82/Common_nase_%28Chondrostoma_nasus%29_swimming_in_the_shallow_water_close_up.webm",
+    "durationSeconds": 23.04
+  },
+  {
+    "id": "video-calm-bee-flower-01",
+    "label": "Bee hovering over flower",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Bee hovering over flower",
+    "whatItRepresents": "A short visual clip centered on bee hovering over flower that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 16.6s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: focus, nature, and lightness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "focus",
+      "nature",
+      "lightness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Flying_bee_on_flower_in_slow_motion.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Flying_bee_on_flower_in_slow_motion.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Flying_bee_on_flower_in_slow_motion.webm",
+    "durationSeconds": 16.643
+  },
+  {
+    "id": "video-calm-butterfly-01",
+    "label": "Butterfly resting on leaf",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Butterfly resting on leaf",
+    "whatItRepresents": "A short visual clip centered on butterfly resting on leaf that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 17.1s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: stillness, nature, and delicacy with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "stillness",
+      "nature",
+      "delicacy"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Julia_Butterfly_(Dryas_iulia).webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Julia_Butterfly_(Dryas_iulia).webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Julia_Butterfly_%28Dryas_iulia%29.webm",
+    "durationSeconds": 17.12
+  },
+  {
+    "id": "video-calm-bighorn-sheep-01",
+    "label": "Bighorn sheep walking",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Bighorn sheep walking",
+    "whatItRepresents": "A short visual clip centered on bighorn sheep walking that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 20.5s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: nature, animal, and watchfulness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "nature",
+      "animal",
+      "watchfulness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Bighorn_Sheep_Zion.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bighorn_Sheep_Zion.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/3/3c/Bighorn_Sheep_Zion.webm",
+    "durationSeconds": 20.495
+  },
+  {
+    "id": "video-calm-sheep-grazing-01",
+    "label": "Sheep grazing in field",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Sheep grazing in field",
+    "whatItRepresents": "A short visual clip centered on sheep grazing in field that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 8.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: pastoral, routine, and calm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "pastoral",
+      "routine",
+      "calm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Sheep_grazing_in_the_countryside.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sheep_grazing_in_the_countryside.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/2/27/Sheep_grazing_in_the_countryside.webm",
+    "durationSeconds": 8.048
+  },
+  {
+    "id": "video-joy-chicken-closeup-01",
+    "label": "Chicken close-up walk",
+    "modality": "video",
+    "useCaseGroup": "Joy, celebration, and shared energy",
+    "clientUseCase": "Chicken close-up walk",
+    "whatItRepresents": "A short visual clip centered on chicken close-up walk that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 12.4s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: animal, playful, and curiosity with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "animal",
+      "playful",
+      "curiosity"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Chicken_Close-up_1_2017-09-10.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chicken_Close-up_1_2017-09-10.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5d/Chicken_Close-up_1_2017-09-10.webm",
+    "durationSeconds": 12.446
+  },
+  {
+    "id": "video-calm-snow-falling-01",
+    "label": "Snow falling at night",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Snow falling at night",
+    "whatItRepresents": "A short visual clip centered on snow falling at night that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 15.0s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: quiet, weather, and stillness with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "quiet",
+      "weather",
+      "stillness"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Snow_falling_in_Charlton_MA_2025-12-14.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Snow_falling_in_Charlton_MA_2025-12-14.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/56/Snow_falling_in_Charlton_MA_2025-12-14.webm",
+    "durationSeconds": 15.049
+  },
+  {
+    "id": "video-calm-cloud-timelapse-01",
+    "label": "Cloud timelapse",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Cloud timelapse",
+    "whatItRepresents": "A short visual clip centered on cloud timelapse that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 28.6s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: sky, motion, and reset with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "sky",
+      "motion",
+      "reset"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Cloud_timelapse.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cloud_timelapse.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/5/5f/Cloud_timelapse.webm",
+    "durationSeconds": 28.562
+  },
+  {
+    "id": "video-calm-sunset-shimla-01",
+    "label": "Sunset in hills",
+    "modality": "video",
+    "useCaseGroup": "Calm, boredom, and low-arousal baseline",
+    "clientUseCase": "Sunset in hills",
+    "whatItRepresents": "A short visual clip centered on sunset in hills that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 15.5s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: sunset, open-space, and calm with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "sunset",
+      "open-space",
+      "calm"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — A_sunset_in_Shimla_hills.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_sunset_in_Shimla_hills.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/9/90/A_sunset_in_Shimla_hills.webm",
+    "durationSeconds": 15.474
+  },
+  {
+    "id": "video-reassurance-boat-sailing-01",
+    "label": "Boat sailing through canal",
+    "modality": "video",
+    "useCaseGroup": "Reassurance and emotional safety",
+    "clientUseCase": "Boat sailing through canal",
+    "whatItRepresents": "A short visual clip centered on boat sailing through canal that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 17.9s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: steady, flow, and warmth with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "steady",
+      "flow",
+      "warmth"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — A_boat_sailing_in_Alappuzha_canal,_Alappuzha,_Kerala.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_boat_sailing_in_Alappuzha_canal,_Alappuzha,_Kerala.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/1/16/A_boat_sailing_in_Alappuzha_canal%2C_Alappuzha%2C_Kerala.webm",
+    "durationSeconds": 17.895
+  },
+  {
+    "id": "video-clarity-escalator-01",
+    "label": "Escalator descending in station",
+    "modality": "video",
+    "useCaseGroup": "Clarity, teaching, and comprehension",
+    "clientUseCase": "Escalator descending in station",
+    "whatItRepresents": "A short visual clip centered on escalator descending in station that is easy to interpret on first exposure.",
+    "whySelected": "Selected because this 10.2s video clip stays under the 30-second cap and remains understandable without titles, narration, or extra context.",
+    "expectedOutput": "Expected read: movement, recognition, and public-space with low ambiguity and strong first-pass legibility.",
+    "emotions": [
+      "movement",
+      "recognition",
+      "public-space"
+    ],
+    "text": null,
+    "sourceLabel": "Wikimedia Commons — Escalator_in_Yumeshima_station.webm",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Escalator_in_Yumeshima_station.webm",
+    "previewUrl": "https://upload.wikimedia.org/wikipedia/commons/6/66/Escalator_in_Yumeshima_station.webm",
+    "durationSeconds": 10.207
+  }
+]

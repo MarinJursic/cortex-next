@@ -8,7 +8,7 @@ This repo is only half of the system. The companion backend lives in `../cortex-
 
 At a high level, the frontend:
 
-1. lets the user submit a phrase
+1. lets the user browse and launch recorded examples from the local fixture library
 2. creates a backend analysis session
 3. opens a WebSocket to the backend stream
 4. applies streamed cortical activity to the left and right hemisphere meshes
@@ -40,9 +40,9 @@ Important frontend entrypoints:
 - `components/ui/*`
   - prompt, feedback, hover tooltip, split switch, legend, and score panel
 - `lib/api.ts`
-  - HTTP calls to create sessions and load brain guide data
+  - HTTP calls to create sessions, load the brain guide, and list recorded fixtures
 - `lib/analysis-stream.ts`
-  - WebSocket orchestration for live analysis, plus mock-mode fallback
+  - WebSocket orchestration for live analysis and recorded replay
 - `lib/store.ts`
   - central Zustand state for phase, latest frame, summary, hover state, and errors
 - `lib/schemas.ts`
@@ -73,7 +73,11 @@ When the user submits:
 
 1. the current stream is disconnected if one exists
 2. Zustand is reset into a `connecting` phase
-3. `openAnalysisStream(text, handlers)` is called
+3. `openAnalysisStream(request, handlers)` is called
+
+The composer now runs from the recorded example library only.
+
+Recorded entries are loaded from `GET /api/v1/fixtures`, including local text previews and backend-served local media preview URLs, and submitted through the normal session + WebSocket contract with `mode="replay"` and `fixture_id`.
 
 ### 3. Session creation and stream startup
 
@@ -93,9 +97,9 @@ It performs:
 - forwarding valid events into the store
 - surfacing stream errors cleanly
 
-Mock mode is also wired here:
+Recorded fixture discovery is a first-class runtime dependency here:
 
-- if `NEXT_PUBLIC_MOCK_MODE === "true"`, the app uses `lib/mock-stream.ts` instead of the real backend socket
+- `fetchFixtures()` loads `/api/v1/fixtures` so the UI can render the local example browser from recorded bundles only
 
 ### 4. Store updates
 
@@ -216,8 +220,6 @@ Main frontend variables:
 
 - `NEXT_PUBLIC_API_BASE_URL`
   - backend base URL used for session creation and brain-guide loading
-- `NEXT_PUBLIC_MOCK_MODE`
-  - when set to `true`, bypasses the real backend stream and uses the local mock stream
 
 Example local env:
 
@@ -245,7 +247,7 @@ npm run dev
 From the workspace root:
 
 ```bash
-./start-both.sh local-mock
+./start-both.sh local-recorded
 ./start-both.sh local-tribe-cpu
 ./start-both.sh local-tribe-mps
 ./start-both.sh remote-do
@@ -262,13 +264,13 @@ The launcher starts the frontend locally in every case and switches the backend 
 
 ## Important Current Limitations
 
-The frontend is ready for more than text visually, but the active session contract is still text-only today.
+The current product surface is intentionally replay-first.
 
 That means:
 
-- the UI currently submits `{ text }`
-- the backend session schema is still text-only
-- audio/video/image support needs backend API expansion before the frontend can expose it fully
+- the UI currently submits recorded replay sessions only
+- the local example browser depends on `GET /api/v1/fixtures`
+- live audio/video upload is still a separate future track and is not exposed in this interface
 
 ## Relationship To The Backend
 
@@ -280,7 +282,7 @@ The frontend assumes the backend will provide:
 
 The backend is responsible for:
 
-- provider selection (`mock` or `tribe`)
+- provider selection (`tribe` or `recorded`)
 - timed-event preparation
 - frame generation
 - summary generation

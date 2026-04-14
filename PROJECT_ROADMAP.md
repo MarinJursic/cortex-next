@@ -1,6 +1,6 @@
 # Cortex Project Roadmap
 
-Last updated: 2026-04-11
+Last updated: 2026-04-12
 
 This document replaces the older scattered planning notes and gives one current view of what Cortex is, what is already working, what is still missing, and how to evolve it into a stronger product.
 
@@ -11,6 +11,9 @@ Scope covered here:
 - multimodal expansion
 - interpretation / LLM layer
 - local development on Apple Silicon
+
+Detailed execution work for TRIBE-native input, recorded fixture replay, and later optional interpretation now lives in `MULTIMODAL_IMPLEMENTATION_PLAN.md`.
+The concrete fixture families and scenario examples live in `TRIBE_USE_CASE_LIBRARY.md`.
 
 ## 1. Current State
 
@@ -23,7 +26,7 @@ The frontend already delivers:
 - parcel hover inspection
 - split-brain interaction
 - score panel / recommendations / top-region readout
-- a mock mode that runs without the live backend
+- a local replay path is now replacing the older synthetic mock mode
 
 Key implementation evidence:
 
@@ -38,7 +41,7 @@ The backend already delivers:
 
 - `POST /api/v1/sessions`
 - `WS /api/v1/stream/{session_id}`
-- `mock` and `tribe` providers
+- `recorded` and `tribe` providers
 - deterministic score generation from streamed cortical evidence
 - optional LLM-backed refinement of the user-facing interpretation
 
@@ -91,7 +94,7 @@ These are the parts that are already product-quality enough to keep building on:
 
 - the 3D brain is a genuine differentiator, not decorative filler
 - the WebSocket streaming model is the right architecture for frame-based cortical playback
-- the mock provider gives a usable local fallback for frontend development
+- recorded replay is the intended local fallback once fixtures exist
 - the backend already separates evidence generation from interpretation
 - parcel metadata and hover labels are much stronger than a generic “left side / right side” display
 - the project is already split into frontend and backend repos, which is the right operational boundary
@@ -678,6 +681,8 @@ If the goal is to ship useful image/audio/video support without pretending the s
 
 - `README.md`
 - `AGENTS.md`
+- `MULTIMODAL_IMPLEMENTATION_PLAN.md`
+- `TRIBE_USE_CASE_LIBRARY.md`
 - `cortex-fastapi/README.md`
 - `cortex-fastapi/deploy/README.md`
 

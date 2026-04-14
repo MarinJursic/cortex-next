@@ -1,0 +1,602 @@
+[
+  {
+    "id": "urgency-text-evacuation-01",
+    "label": "Building evacuation notice",
+    "useCaseGroup": "urgency",
+    "clientUseCase": "Emergency evacuation notice",
+    "whatItRepresents": "A short instruction set for leaving a building during a dangerous event.",
+    "whySelected": "This is the cleanest text benchmark for urgency, sequencing pressure, and low ambiguity.",
+    "expectedOutput": "High urgency, high attention capture, and elevated cognitive load around step order.",
+    "text": "Leave the building now using the nearest marked exit. Do not use the elevator. Once outside, move across the street and wait for a headcount.",
+    "emotions": [
+      "urgency",
+      "stress",
+      "focus"
+    ]
+  },
+  {
+    "id": "urgency-text-breach-01",
+    "label": "Security breach alert",
+    "useCaseGroup": "urgency",
+    "clientUseCase": "Security breach alert",
+    "whatItRepresents": "A high-pressure account warning that asks the reader to act immediately.",
+    "whySelected": "Useful for comparing practical urgency against more emotional or dramatic warning language.",
+    "expectedOutput": "Fast salience spike, strong action orientation, and very low ambiguity.",
+    "text": "We detected unauthorized access to your account at 2:14 PM. Reset your password immediately and review recent activity before signing in again.",
+    "emotions": [
+      "urgency",
+      "alert",
+      "concern"
+    ]
+  },
+  {
+    "id": "urgency-text-weather-01",
+    "label": "Severe weather update",
+    "useCaseGroup": "urgency",
+    "clientUseCase": "Severe weather update",
+    "whatItRepresents": "A storm warning that compresses risk, place, and action into a small message.",
+    "whySelected": "A broad public-safety case that nearly any client understands on first read.",
+    "expectedOutput": "Strong urgency, high practical attention, and narrow focus on action steps.",
+    "text": "A fast-moving storm cell will reach your area within twenty minutes. Bring people inside now, charge your phone, and stay away from windows until the warning clears.",
+    "emotions": [
+      "storm",
+      "urgency",
+      "safety"
+    ]
+  },
+  {
+    "id": "urgency-text-medical-01",
+    "label": "Emergency response instruction",
+    "useCaseGroup": "urgency",
+    "clientUseCase": "Emergency response instruction",
+    "whatItRepresents": "A short medical-style instruction delivered for a person already under stress.",
+    "whySelected": "Good for seeing when clarity starts to degrade under stacked pressure commands.",
+    "expectedOutput": "High urgency with measurable step density and some overload risk.",
+    "text": "Call emergency services now. If the person is not breathing, start chest compressions immediately and continue until help takes over.",
+    "emotions": [
+      "medical",
+      "stress",
+      "focus"
+    ]
+  },
+  {
+    "id": "reassurance-text-apology-01",
+    "label": "Repair after a missed call",
+    "useCaseGroup": "reassurance",
+    "clientUseCase": "Short apology that lowers tension",
+    "whatItRepresents": "A brief note meant to restore trust without sounding evasive.",
+    "whySelected": "Common, emotionally legible, and easy for clients to compare against harsher variants.",
+    "expectedOutput": "Moderate social sensitivity with a visible trust-repair signal.",
+    "text": "I\u2019m sorry I missed your call earlier. I should have replied sooner. If you still have time today, I\u2019m available after 4 PM and I\u2019ll make this easier on my side.",
+    "emotions": [
+      "apology",
+      "trust",
+      "repair"
+    ]
+  },
+  {
+    "id": "reassurance-text-clinic-01",
+    "label": "Doctor waiting-room reassurance",
+    "useCaseGroup": "reassurance",
+    "clientUseCase": "Medical reassurance message",
+    "whatItRepresents": "A calm note to someone waiting for a stressful appointment.",
+    "whySelected": "Useful because reassurance can easily turn vague or patronizing if written poorly.",
+    "expectedOutput": "Lower perceived threat, gentle stability, and low ambiguity.",
+    "text": "You\u2019re in the right place, and we\u2019re going to take this one step at a time. If anything changes, we\u2019ll explain it clearly before we ask you to decide anything.",
+    "emotions": [
+      "care",
+      "safety",
+      "calm"
+    ]
+  },
+  {
+    "id": "reassurance-text-grief-01",
+    "label": "Check-in with a grieving friend",
+    "useCaseGroup": "reassurance",
+    "clientUseCase": "Support without pressure",
+    "whatItRepresents": "A supportive message that offers presence instead of forcing positivity.",
+    "whySelected": "A strong benchmark for warmth and care without overexplaining or minimizing pain.",
+    "expectedOutput": "Warmth, social safety, and restrained emotional support.",
+    "text": "You do not need to answer right away. I\u2019m thinking of you, and if you want company, food, or someone to handle one small task this week, I\u2019m here.",
+    "emotions": [
+      "support",
+      "warmth",
+      "grief"
+    ]
+  },
+  {
+    "id": "reassurance-text-manager-01",
+    "label": "Manager steadying the team",
+    "useCaseGroup": "reassurance",
+    "clientUseCase": "Calm leadership after a setback",
+    "whatItRepresents": "A team message that tries to contain panic after bad news.",
+    "whySelected": "Good for separating steady leadership from empty optimism.",
+    "expectedOutput": "Reduced tension, credible reassurance, and moderate forward momentum.",
+    "text": "We took a hit today, but we still have room to recover. We are going to slow down, confirm what is true, and work the next steps in a clear order instead of reacting all at once.",
+    "emotions": [
+      "leadership",
+      "calm",
+      "stability"
+    ]
+  },
+  {
+    "id": "inspiration-text-kickoff-01",
+    "label": "Team kickoff rally note",
+    "useCaseGroup": "inspiration",
+    "clientUseCase": "Motivational internal communication",
+    "whatItRepresents": "A launch note trying to build energy for a difficult project.",
+    "whySelected": "Everyone recognizes this tone, and it is easy to compare against overhyped variants.",
+    "expectedOutput": "Forward momentum, moderate ambition, and positive activation.",
+    "text": "This project is difficult enough to matter, and we are capable enough to do it well. Let\u2019s make the first version real this week instead of waiting for perfect conditions.",
+    "emotions": [
+      "motivation",
+      "energy",
+      "confidence"
+    ]
+  },
+  {
+    "id": "inspiration-text-scholarship-01",
+    "label": "Scholarship congratulations",
+    "useCaseGroup": "inspiration",
+    "clientUseCase": "Achievement message that lifts confidence",
+    "whatItRepresents": "A note celebrating someone\u2019s progress and future trajectory.",
+    "whySelected": "A good benchmark for upward energy without sales pressure.",
+    "expectedOutput": "Positive valence, personal momentum, and recognition-driven engagement.",
+    "text": "You earned this because your work kept showing up before your confidence did. Take the result seriously. It means your path is opening, not narrowing.",
+    "emotions": [
+      "achievement",
+      "pride",
+      "hope"
+    ]
+  },
+  {
+    "id": "inspiration-text-volunteer-01",
+    "label": "Volunteer rally invitation",
+    "useCaseGroup": "inspiration",
+    "clientUseCase": "Mission-driven recruitment",
+    "whatItRepresents": "A short note meant to mobilize people around a bigger purpose.",
+    "whySelected": "Useful for comparing inspirational community language against generic calls to action.",
+    "expectedOutput": "Collective motivation, elevated meaning, and moderate urgency without threat.",
+    "text": "If you have one free evening this month, use it where it matters. We can make the room feel different for every family that walks in after us.",
+    "emotions": [
+      "purpose",
+      "community",
+      "drive"
+    ]
+  },
+  {
+    "id": "inspiration-text-coach-01",
+    "label": "Coach-style pep talk",
+    "useCaseGroup": "inspiration",
+    "clientUseCase": "Challenge framed as growth",
+    "whatItRepresents": "A short address that treats difficulty as evidence of progress.",
+    "whySelected": "Good for testing whether demanding language still feels energizing instead of hostile.",
+    "expectedOutput": "Challenge activation, confidence, and forward momentum.",
+    "text": "The reason this feels hard is that you are standing at the edge of something larger than your old routine. Stay with it long enough for your skill to catch up to your effort.",
+    "emotions": [
+      "challenge",
+      "confidence",
+      "growth"
+    ]
+  },
+  {
+    "id": "friction-text-feedback-01",
+    "label": "Blunt draft feedback",
+    "useCaseGroup": "friction",
+    "clientUseCase": "High-friction manager note",
+    "whatItRepresents": "A critical message that gives direction but risks sounding harsh.",
+    "whySelected": "A strong benchmark for social threat and defensiveness in professional writing.",
+    "expectedOutput": "Elevated conflict, higher sensitivity, and low ambiguity.",
+    "text": "This draft is not ready to send. The core argument is still unclear, and the tone makes the reader work too hard. Rewrite the opening and return a cleaner version by tomorrow morning.",
+    "emotions": [
+      "friction",
+      "criticism",
+      "threat"
+    ]
+  },
+  {
+    "id": "friction-text-rejection-01",
+    "label": "Rejected proposal note",
+    "useCaseGroup": "friction",
+    "clientUseCase": "Polite but firm no",
+    "whatItRepresents": "A rejection message that tries to stay professional while closing the door.",
+    "whySelected": "Useful for testing whether finality reads as clear, cold, or defensive.",
+    "expectedOutput": "Moderate social threat, decisive closure, and low ambiguity.",
+    "text": "Thank you for the time and effort you put into this proposal. After review, we are not moving forward with it. We need a materially different direction, not a light revision.",
+    "emotions": [
+      "rejection",
+      "distance",
+      "finality"
+    ]
+  },
+  {
+    "id": "friction-text-boundary-01",
+    "label": "Boundary with a colleague",
+    "useCaseGroup": "friction",
+    "clientUseCase": "Assertive refusal",
+    "whatItRepresents": "A refusal message that protects time without trying to sound endlessly agreeable.",
+    "whySelected": "Good benchmark for healthy firmness that can still trigger friction.",
+    "expectedOutput": "Assertiveness, moderate social threat, and clear limit setting.",
+    "text": "I can\u2019t take this on tonight. If it is still useful tomorrow, send me the latest version by noon and I\u2019ll review it then.",
+    "emotions": [
+      "boundary",
+      "assertion",
+      "tension"
+    ]
+  },
+  {
+    "id": "friction-text-pr-01",
+    "label": "Defensive corporate apology",
+    "useCaseGroup": "friction",
+    "clientUseCase": "Statement that sounds evasive",
+    "whatItRepresents": "A public apology that acknowledges a problem while still protecting itself.",
+    "whySelected": "Important contrast against sincere repair language.",
+    "expectedOutput": "Higher skepticism, lower trust, and noticeable defensiveness.",
+    "text": "We regret that some customers were disappointed by the experience. While many factors contributed to the situation, we are reviewing internal processes and will share updates when appropriate.",
+    "emotions": [
+      "skepticism",
+      "defensiveness",
+      "distance"
+    ]
+  },
+  {
+    "id": "clarity-text-onboarding-01",
+    "label": "Three-step onboarding note",
+    "useCaseGroup": "clarity",
+    "clientUseCase": "Simple instruction design",
+    "whatItRepresents": "A short process note that should be easy to follow the first time.",
+    "whySelected": "Basic benchmark for clean sequencing and low friction comprehension.",
+    "expectedOutput": "High clarity, low ambiguity, and low cognitive drag.",
+    "text": "Create your account, confirm your email, and upload one sample file. After that, the dashboard unlocks automatically and you can invite the rest of the team.",
+    "emotions": [
+      "clarity",
+      "confidence",
+      "ease"
+    ]
+  },
+  {
+    "id": "clarity-text-grandparent-01",
+    "label": "Explain Wi-Fi in plain language",
+    "useCaseGroup": "clarity",
+    "clientUseCase": "Plain-language explanation",
+    "whatItRepresents": "A concept explanation for a nontechnical reader.",
+    "whySelected": "A broad audience instantly understands the challenge and the usefulness.",
+    "expectedOutput": "High comprehension, low jargon burden, and moderate memorability.",
+    "text": "Wi-Fi is the invisible link that lets your phone or laptop talk to the internet through the router in your home. If the Wi-Fi stops, your device still works, but it cannot reach websites or apps online.",
+    "emotions": [
+      "clarity",
+      "plain-language",
+      "teaching"
+    ]
+  },
+  {
+    "id": "clarity-text-lab-01",
+    "label": "Classroom lab instructions",
+    "useCaseGroup": "clarity",
+    "clientUseCase": "Step sequence in education",
+    "whatItRepresents": "A teacher-style instruction set designed for accurate repetition.",
+    "whySelected": "Good benchmark for how quickly step density starts to feel heavy.",
+    "expectedOutput": "High step clarity with some load increase across stacked instructions.",
+    "text": "Label both beakers before you pour anything. Measure the first solution to the red line, then add the second drop by drop while your partner records the color change.",
+    "emotions": [
+      "instruction",
+      "focus",
+      "learning"
+    ]
+  },
+  {
+    "id": "clarity-text-faq-01",
+    "label": "Customer FAQ answer",
+    "useCaseGroup": "clarity",
+    "clientUseCase": "Short support explanation",
+    "whatItRepresents": "A concise answer to a common product question.",
+    "whySelected": "Useful for testing the difference between concise and incomplete.",
+    "expectedOutput": "High clarity, low emotional activation, and moderate utility.",
+    "text": "You can cancel at any time from the billing page. Your access will continue until the end of the current billing period, and no extra charge is applied after cancellation.",
+    "emotions": [
+      "clarity",
+      "support",
+      "ease"
+    ]
+  },
+  {
+    "id": "suspense-text-mystery-01",
+    "label": "Mystery opener",
+    "useCaseGroup": "suspense",
+    "clientUseCase": "Narrative hook benchmark",
+    "whatItRepresents": "The opening lines of a short mystery scene designed to pull the reader forward.",
+    "whySelected": "Useful for hook strength and controlled ambiguity.",
+    "expectedOutput": "Moderate tension, curiosity, and forward pull without full threat.",
+    "text": "When the phone rang at 3:12 AM, Mara already knew it would not be good news. What she did not expect was to hear her own voice on the other end.",
+    "emotions": [
+      "curiosity",
+      "tension",
+      "anticipation"
+    ]
+  },
+  {
+    "id": "suspense-text-trailer-01",
+    "label": "Thriller trailer voiceover",
+    "useCaseGroup": "suspense",
+    "clientUseCase": "High-tension promotional copy",
+    "whatItRepresents": "A compact, cinematic teaser line built for arousal and anticipation.",
+    "whySelected": "Good benchmark for whether tension feels intriguing or overwrought.",
+    "expectedOutput": "Heightened anticipation, clear suspense cue, and strong salience.",
+    "text": "Every town has a story it buries. This one buried the wrong person.",
+    "emotions": [
+      "suspense",
+      "threat",
+      "curiosity"
+    ]
+  },
+  {
+    "id": "suspense-text-cliffhanger-01",
+    "label": "Cliffhanger message",
+    "useCaseGroup": "suspense",
+    "clientUseCase": "Controlled withholding of information",
+    "whatItRepresents": "A note that delays explanation in order to keep attention locked in.",
+    "whySelected": "Useful for pacing and curiosity without relying on danger alone.",
+    "expectedOutput": "Forward pull, moderate curiosity, and strategic ambiguity.",
+    "text": "I found the file you were told never existed. Do not forward this. Meet me first, and I\u2019ll explain why.",
+    "emotions": [
+      "curiosity",
+      "anticipation",
+      "tension"
+    ]
+  },
+  {
+    "id": "suspense-text-campfire-01",
+    "label": "Campfire suspense scene",
+    "useCaseGroup": "suspense",
+    "clientUseCase": "Atmospheric scene-building",
+    "whatItRepresents": "A short descriptive scene where mood does most of the work.",
+    "whySelected": "Good for measuring slow-burn tension rather than sudden alarm.",
+    "expectedOutput": "Steady suspense, atmosphere-heavy engagement, and low explicit clarity.",
+    "text": "No one spoke when the sound returned from the trees, because this time it was close enough to tell it was not an animal. The fire snapped once, and then even that stopped sounding safe.",
+    "emotions": [
+      "atmosphere",
+      "tension",
+      "unease"
+    ]
+  },
+  {
+    "id": "grief-text-condolence-01",
+    "label": "Condolence note",
+    "useCaseGroup": "grief",
+    "clientUseCase": "Careful sadness and support",
+    "whatItRepresents": "A short condolence message that avoids clich\u00e9s.",
+    "whySelected": "Important benchmark for sadness communicated with restraint and care.",
+    "expectedOutput": "Sadness, warmth, and low social threat.",
+    "text": "I\u2019m so sorry for your loss. I know there is nothing neat to say here. I just wanted you to know I\u2019m holding your family in mind and I\u2019m available for whatever is actually useful.",
+    "emotions": [
+      "grief",
+      "support",
+      "sadness"
+    ]
+  },
+  {
+    "id": "grief-text-memorial-01",
+    "label": "Memorial program opening",
+    "useCaseGroup": "grief",
+    "clientUseCase": "Formal reflection",
+    "whatItRepresents": "A ceremonial passage designed to carry grief with dignity.",
+    "whySelected": "Useful for comparing private sadness with public solemnity.",
+    "expectedOutput": "Sad reflection, formal gravity, and moderate emotional restraint.",
+    "text": "We gather today not because words are enough, but because memory deserves witness. The love that shaped this life is still present in the people left carrying it forward.",
+    "emotions": [
+      "grief",
+      "reflection",
+      "solemnity"
+    ]
+  },
+  {
+    "id": "grief-text-diagnosis-01",
+    "label": "Difficult diagnosis explanation",
+    "useCaseGroup": "grief",
+    "clientUseCase": "Clear but painful information",
+    "whatItRepresents": "A plain-language explanation of serious bad news.",
+    "whySelected": "Useful for measuring sadness and comprehension at the same time.",
+    "expectedOutput": "High emotional weight, moderate clarity, and elevated seriousness.",
+    "text": "The scans show that the treatment is no longer stopping the disease. We need to talk honestly about what comfort, time, and support should look like from here.",
+    "emotions": [
+      "sadness",
+      "gravity",
+      "care"
+    ]
+  },
+  {
+    "id": "grief-text-journal-01",
+    "label": "Reflective journal passage",
+    "useCaseGroup": "grief",
+    "clientUseCase": "Private sadness and reflection",
+    "whatItRepresents": "A first-person passage carrying loss without public performance.",
+    "whySelected": "Useful contrast against ceremonial and medical sadness.",
+    "expectedOutput": "Quiet sadness, reflection, and low external threat.",
+    "text": "I thought the room would feel empty after you left, but what surprised me was how loud it still feels with your routines missing from it.",
+    "emotions": [
+      "reflection",
+      "loss",
+      "quiet"
+    ]
+  },
+  {
+    "id": "joy-text-teamwin-01",
+    "label": "Team win announcement",
+    "useCaseGroup": "joy",
+    "clientUseCase": "Shared success note",
+    "whatItRepresents": "A message celebrating a concrete team achievement.",
+    "whySelected": "A direct, broadly understandable benchmark for positive collective emotion.",
+    "expectedOutput": "Positive activation, pride, and communal lift.",
+    "text": "We got it. The client approved the proposal this morning, and the work you put in over the last two weeks absolutely changed the outcome.",
+    "emotions": [
+      "joy",
+      "pride",
+      "team"
+    ]
+  },
+  {
+    "id": "joy-text-toast-01",
+    "label": "Wedding toast snippet",
+    "useCaseGroup": "joy",
+    "clientUseCase": "Warm celebratory speech",
+    "whatItRepresents": "A short line designed to feel affectionate, playful, and grateful.",
+    "whySelected": "Good benchmark for joy mixed with warmth instead of hype.",
+    "expectedOutput": "Warmth, joy, and socially positive engagement.",
+    "text": "You two make life around you feel brighter and more possible. It is a gift to watch your joy become a home other people can feel too.",
+    "emotions": [
+      "joy",
+      "warmth",
+      "gratitude"
+    ]
+  },
+  {
+    "id": "joy-text-party-01",
+    "label": "Surprise party invite",
+    "useCaseGroup": "joy",
+    "clientUseCase": "Playful excitement",
+    "whatItRepresents": "A short invitation meant to feel energetic and upbeat.",
+    "whySelected": "Useful for lighter joy and informal positive momentum.",
+    "expectedOutput": "High positive valence, anticipation, and light social energy.",
+    "text": "Don\u2019t tell Maya, but we\u2019re meeting on the roof at 7 with cake, photos, and the playlist she always steals back from everyone else.",
+    "emotions": [
+      "playful",
+      "joy",
+      "anticipation"
+    ]
+  },
+  {
+    "id": "joy-text-thankyou-01",
+    "label": "Heartfelt thank-you",
+    "useCaseGroup": "joy",
+    "clientUseCase": "Gratitude-led positivity",
+    "whatItRepresents": "A note of appreciation that feels personal rather than formulaic.",
+    "whySelected": "Gratitude is a softer positive state than hype or applause.",
+    "expectedOutput": "Warm positive valence, gratitude, and moderate social closeness.",
+    "text": "Thank you for carrying more than your share when the week got messy. I noticed it, and it changed how bearable the whole thing felt.",
+    "emotions": [
+      "gratitude",
+      "joy",
+      "warmth"
+    ]
+  },
+  {
+    "id": "calm-text-breathing-01",
+    "label": "Breathing exercise prompt",
+    "useCaseGroup": "calm",
+    "clientUseCase": "Calm baseline text",
+    "whatItRepresents": "A short regulation prompt designed to lower arousal.",
+    "whySelected": "Useful benchmark for intentional downshifting of attention and pace.",
+    "expectedOutput": "Low arousal, gentle focus, and lower perceived threat.",
+    "text": "Inhale for four, hold for four, and exhale for six. Keep your shoulders loose and let the next breath arrive without forcing it.",
+    "emotions": [
+      "calm",
+      "regulation",
+      "quiet"
+    ]
+  },
+  {
+    "id": "calm-text-bedtime-01",
+    "label": "Bedtime routine guidance",
+    "useCaseGroup": "calm",
+    "clientUseCase": "Sleep-friendly instruction",
+    "whatItRepresents": "A softly phrased routine intended to reduce activation late in the day.",
+    "whySelected": "Good baseline for calm instruction without urgency or persuasion.",
+    "expectedOutput": "Low arousal, quiet guidance, and low cognitive friction.",
+    "text": "Dim the lights, put your phone face down, and pick one simple thing for tomorrow morning. Your only job tonight is to let the day get smaller.",
+    "emotions": [
+      "rest",
+      "calm",
+      "softness"
+    ]
+  },
+  {
+    "id": "calm-text-museum-01",
+    "label": "Neutral museum label",
+    "useCaseGroup": "calm",
+    "clientUseCase": "Low-drama information baseline",
+    "whatItRepresents": "A factual explanatory passage with little emotional push.",
+    "whySelected": "Useful boredom and low-arousal contrast against high-salience copy.",
+    "expectedOutput": "Low arousal, moderate comprehension, and minimal emotional movement.",
+    "text": "This ceramic vessel was made in the late nineteenth century and used for storing water during travel. Its narrow neck reduced spillage while the wide base improved stability.",
+    "emotions": [
+      "neutral",
+      "information",
+      "baseline"
+    ]
+  },
+  {
+    "id": "calm-text-product-01",
+    "label": "Neutral product description",
+    "useCaseGroup": "calm",
+    "clientUseCase": "Low-stimulation commerce baseline",
+    "whatItRepresents": "A plain factual description without persuasive urgency.",
+    "whySelected": "Useful for a deliberately low-excitement benchmark.",
+    "expectedOutput": "Low arousal, moderate clarity, and low memorability.",
+    "text": "This notebook has a linen cover, 160 pages, and a lay-flat binding. It is available in three sizes and comes in soft blue, charcoal, and sand.",
+    "emotions": [
+      "neutral",
+      "calm",
+      "flat"
+    ]
+  },
+  {
+    "id": "civic-text-recycling-01",
+    "label": "Recycling PSA copy",
+    "useCaseGroup": "civic",
+    "clientUseCase": "Public-interest persuasion",
+    "whatItRepresents": "A short civic message asking for small daily behavior change.",
+    "whySelected": "Useful contrast against commercial persuasion and authority warnings.",
+    "expectedOutput": "Moderate motivation, prosocial framing, and low threat.",
+    "text": "Rinse the container, sort it once, and keep the block cleaner for everyone after you. Small habits scale faster than big promises.",
+    "emotions": [
+      "responsibility",
+      "community",
+      "gentle-persuasion"
+    ]
+  },
+  {
+    "id": "civic-text-vote-01",
+    "label": "Voter turnout reminder",
+    "useCaseGroup": "civic",
+    "clientUseCase": "Civic participation prompt",
+    "whatItRepresents": "A nonpartisan note encouraging one specific civic action.",
+    "whySelected": "Useful for testing participation language without commercial framing.",
+    "expectedOutput": "Moderate motivation, civic seriousness, and clear action focus.",
+    "text": "Polls close at 7 PM. If you are already registered, bring your ID, confirm your location now, and give yourself enough time to stay in line.",
+    "emotions": [
+      "responsibility",
+      "civic",
+      "participation"
+    ]
+  },
+  {
+    "id": "civic-text-stormprep-01",
+    "label": "Storm preparedness reminder",
+    "useCaseGroup": "civic",
+    "clientUseCase": "Preparedness message",
+    "whatItRepresents": "A public-safety prompt that aims to motivate calm preparation.",
+    "whySelected": "Good benchmark for persuasion through responsibility instead of panic.",
+    "expectedOutput": "Moderate urgency, strong action orientation, and practical focus.",
+    "text": "Charge your phone, fill one clean bottle with water, and move important documents away from the windows before nightfall. Preparation feels small until you need it.",
+    "emotions": [
+      "preparedness",
+      "responsibility",
+      "focus"
+    ]
+  },
+  {
+    "id": "civic-text-cleanup-01",
+    "label": "Community cleanup invitation",
+    "useCaseGroup": "civic",
+    "clientUseCase": "Neighborhood mobilization",
+    "whatItRepresents": "A short message that frames civic participation as tangible and local.",
+    "whySelected": "A clear public-interest use case that is easy to understand and easy to compare.",
+    "expectedOutput": "Prosocial motivation, moderate warmth, and community orientation.",
+    "text": "Bring gloves if you have them and meet us at the corner lot at 9 AM. Two hours from twenty people will change how this block looks for the rest of the month.",
+    "emotions": [
+      "community",
+      "participation",
+      "care"
+    ]
+  }
+]

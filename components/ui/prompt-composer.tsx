@@ -3,88 +3,159 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { FormEvent, useState } from "react";
 
-const SUGGESTIONS = [
-  "Unlock your potential.",
-  "The future starts here.",
-  "Act now before it is too late.",
-];
+import { ExampleLibraryModal } from "@/components/ui/example-library-modal";
+import type { ExampleLibraryEntry } from "@/lib/example-library";
+import type { AnalysisSessionRequest } from "@/lib/api";
+
+export type PromptComposerSubmission = {
+  request: AnalysisSessionRequest;
+  displayLabel: string;
+};
 
 type PromptComposerProps = {
   visible: boolean;
   busy: boolean;
-  onSubmit: (value: string) => void;
+  examples: ExampleLibraryEntry[];
+  captureStatusLoading: boolean;
+  captureStatusError: string | null;
+  onSubmit: (submission: PromptComposerSubmission) => void;
+  onRetryCaptureStatus: () => void;
   className?: string;
 };
 
-export function PromptComposer({ visible, busy, onSubmit, className }: PromptComposerProps) {
-  const [value, setValue] = useState("Unlock your potential.");
+export function PromptComposer({
+  visible,
+  busy,
+  examples,
+  captureStatusLoading,
+  captureStatusError,
+  onSubmit,
+  onRetryCaptureStatus,
+  className,
+}: PromptComposerProps) {
+  const [selectedExampleId, setSelectedExampleId] = useState<string | null>(null);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+
+  const defaultExample = examples[0] ?? null;
+  const selectedExample = examples.find((example) => example.id === selectedExampleId) ?? defaultExample;
+  const canSubmit = Boolean(selectedExample) && !captureStatusLoading && !captureStatusError;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const trimmed = value.trim();
-    if (!trimmed || busy) {
+    if (busy || !selectedExample) {
       return;
     }
-    onSubmit(trimmed);
+
+    onSubmit({
+      request: {
+        mode: "replay",
+        fixture_id: selectedExample.capturedFixture.id,
+      },
+      displayLabel: selectedExample.label,
+    });
   }
 
+  const submitLabel = selectedExample
+    ? busy
+      ? "Decode in progress"
+      : captureStatusLoading
+        ? "Loading local examples"
+        : captureStatusError
+          ? "Library unavailable"
+          : "Run recorded example"
+    : captureStatusLoading
+      ? "Loading local examples"
+      : "No local examples";
+
   return (
-    <AnimatePresence initial={false}>
-      {visible ? (
-        <motion.div
-          key="composer"
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 92, transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] } }}
-          transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
-          className={`pointer-events-none inset-x-0 bottom-0 z-40 px-4 pb-8 sm:px-6 lg:px-8 ${className ?? "fixed"}`}
-        >
-          <div className="pointer-events-auto mx-auto max-w-[820px]">
-            <form
-              onSubmit={handleSubmit}
-              className="border border-slate-200 bg-white/96 px-6 py-5 shadow-[0_24px_80px_rgba(15,23,42,0.08)] backdrop-blur-xl"
-            >
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-end">
-                <div className="flex-1">
-                  <div className="text-[10px] uppercase tracking-[0.34em] text-slate-400">
-                    Enter narrative to predict cortical response...
+    <>
+      <AnimatePresence initial={false}>
+        {visible ? (
+          <motion.div
+            key="composer"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 92, transition: { duration: 0.34, ease: [0.22, 1, 0.36, 1] } }}
+            transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+            className={`pointer-events-none inset-x-0 bottom-0 z-40 px-4 pb-8 sm:px-6 lg:px-8 ${className ?? "fixed"}`}
+          >
+            <div className="pointer-events-auto mx-auto max-w-[860px]">
+              <form
+                onSubmit={handleSubmit}
+                className="border border-slate-200 bg-white/94 px-4 py-4 shadow-[0_18px_60px_rgba(15,23,42,0.08)] backdrop-blur-xl sm:px-5"
+              >
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <div className="text-[10px] uppercase tracking-[0.34em] text-slate-400">
+                      Local recorded example library
+                    </div>
+                    {captureStatusLoading ? (
+                      <div className="text-[10px] uppercase tracking-[0.28em] text-slate-400">
+                        loading local fixtures...
+                      </div>
+                    ) : null}
                   </div>
-                  <input
-                    value={value}
-                    onChange={(event) => setValue(event.target.value)}
-                    placeholder="Write a phrase worth testing."
-                    className="mt-3 h-12 w-full border-b border-slate-200 bg-transparent px-0 text-[1.12rem] text-slate-950 outline-none placeholder:text-slate-400"
-                  />
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="h-14 min-w-[260px] border border-slate-950 bg-slate-950 px-6 text-[11px] uppercase tracking-[0.42em] text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  {busy ? "Decode in progress" : "Decode cycle"}
-                </button>
-              </div>
+                  {captureStatusError ? (
+                    <div className="flex flex-col gap-3 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                      <p>
+                        The local fixture library is unavailable right now. Replay is disabled until the recorded
+                        examples load again.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={onRetryCaptureStatus}
+                        className="w-fit border border-amber-300 px-3 py-2 text-[10px] uppercase tracking-[0.28em] text-amber-900 transition hover:bg-amber-100"
+                      >
+                        Retry capture status
+                      </button>
+                    </div>
+                  ) : null}
 
-              <div className="mt-5 flex flex-col gap-3 text-[10px] uppercase tracking-[0.34em] text-slate-400 sm:flex-row sm:items-center sm:justify-between">
-                <span>Click cortex to lateralize hemispheres</span>
-                <div className="flex flex-wrap gap-2 sm:justify-end">
-                  {SUGGESTIONS.map((suggestion) => (
+                  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
                     <button
-                      key={suggestion}
                       type="button"
-                      onClick={() => setValue(suggestion)}
-                      className="border border-slate-200 px-3 py-1.5 text-[10px] uppercase tracking-[0.24em] text-slate-500 transition hover:border-slate-300 hover:text-slate-950"
+                      onClick={() => setLibraryOpen(true)}
+                      className="min-w-0 border border-slate-200 px-4 py-3 text-left transition hover:border-slate-300 hover:bg-slate-50"
                     >
-                      {suggestion}
+                      <div className="text-[10px] uppercase tracking-[0.28em] text-slate-400">
+                        Selected example
+                      </div>
+                      <div className="mt-1 truncate text-base leading-6 text-slate-950">
+                        {selectedExample?.label ?? "No local examples available"}
+                      </div>
                     </button>
-                  ))}
+
+                    <button
+                      type="button"
+                      onClick={() => setLibraryOpen(true)}
+                      className="border border-slate-200 px-4 py-3 text-[10px] uppercase tracking-[0.3em] text-slate-500 transition hover:border-slate-300 hover:text-slate-950"
+                    >
+                      Browse library
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={!canSubmit || busy}
+                      className="border border-slate-950 bg-slate-950 px-5 py-3 text-[10px] uppercase tracking-[0.34em] text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-45"
+                    >
+                      {submitLabel}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </form>
-          </div>
-        </motion.div>
-      ) : null}
-    </AnimatePresence>
+              </form>
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+
+      <ExampleLibraryModal
+        open={libraryOpen}
+        examples={examples}
+        selectedId={selectedExampleId}
+        onClose={() => setLibraryOpen(false)}
+        onSelect={setSelectedExampleId}
+      />
+    </>
   );
 }

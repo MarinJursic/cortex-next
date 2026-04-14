@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "audit:examples": "node scripts/audit_example_library.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",

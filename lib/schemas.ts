@@ -72,6 +72,26 @@ export const SessionCreateResponseSchema = z.object({
   expires_at: z.string(),
 });
 
+export const FixtureItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  modality: z.enum(["text", "audio", "video"]),
+  use_case: z.string(),
+  source_provider: z.string(),
+  description: z.string().nullable().optional(),
+  client_use_case: z.string().nullable().optional(),
+  what_it_represents: z.string().nullable().optional(),
+  why_selected: z.string().nullable().optional(),
+  expected_output: z.string().nullable().optional(),
+  source_url: z.string().nullable().optional(),
+  text: z.string().nullable().optional(),
+  preview_url: z.string().nullable().optional(),
+});
+
+export const FixtureListResponseSchema = z.object({
+  fixtures: z.array(FixtureItemSchema),
+});
+
 const SessionAcceptedEventSchema = z.object({
   type: z.literal("session.accepted"),
   session_id: z.string(),
@@ -142,5 +162,6 @@ export const StreamEventSchema = z.discriminatedUnion("type", [
 export type AnalysisSummary = z.infer<typeof AnalysisSummarySchema>;
 export type BrainGuide = z.infer<typeof BrainGuideSchema>;
 export type FrameEvent = z.infer<typeof FrameEventSchema>;
+export type FixtureItem = z.infer<typeof FixtureItemSchema>;
 export type StreamEvent = z.infer<typeof StreamEventSchema>;
 export type TopRegion = z.infer<typeof TopRegionSchema>;

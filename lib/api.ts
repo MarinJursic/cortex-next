@@ -1,4 +1,8 @@
-import { BrainGuideSchema, SessionCreateResponseSchema } from "@/lib/schemas";
+import {
+  BrainGuideSchema,
+  FixtureListResponseSchema,
+  SessionCreateResponseSchema,
+} from "@/lib/schemas";
 
 const REQUEST_TIMEOUT_MS = 15000;
 const GUIDE_REQUEST_TIMEOUT_MS = 120000;
@@ -11,13 +15,26 @@ const API_BASE_URL =
       ? "http://127.0.0.1:8000"
       : "";
 
-export async function createAnalysisSession(text: string) {
+export type AnalysisSessionRequest =
+  {
+    mode: "replay";
+    fixture_id: string;
+    metadata?: Record<string, string | number | boolean | null>;
+  };
+
+export async function createAnalysisSession(request: AnalysisSessionRequest) {
   if (!API_BASE_URL) {
     throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured for this environment.");
   }
 
   const controller = new AbortController();
   const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  const body = {
+    mode: "replay",
+    fixture_id: request.fixture_id,
+    metadata: request.metadata ?? {},
+  };
 
   const response = await fetch(`${API_BASE_URL}/api/v1/sessions`, {
     method: "POST",
@@ -26,7 +43,7 @@ export async function createAnalysisSession(text: string) {
     },
     cache: "no-store",
     signal: controller.signal,
-    body: JSON.stringify({ text }),
+    body: JSON.stringify(body),
   }).finally(() => {
     window.clearTimeout(timeoutId);
   });
@@ -73,6 +90,36 @@ export async function fetchBrainGuide() {
   }
 
   return BrainGuideSchema.parse(await response.json());
+}
+
+export async function fetchFixtures() {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured for this environment.");
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  const response = await fetch(`${API_BASE_URL}/api/v1/fixtures`, {
+    method: "GET",
+    cache: "no-store",
+    signal: controller.signal,
+  }).finally(() => {
+    window.clearTimeout(timeoutId);
+  });
+
+  if (!response.ok) {
+    let message = "Failed to load the recorded fixture library.";
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      message = payload.detail ?? message;
+    } catch {
+      // Keep the default message when the backend does not return JSON.
+    }
+    throw new Error(message);
+  }
+
+  return FixtureListResponseSchema.parse(await response.json());
 }
 
 export { API_BASE_URL };

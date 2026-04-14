@@ -10,10 +10,13 @@ import { BrainHoverTooltip } from "@/components/ui/brain-hover-tooltip";
 import { BrainRegionCallouts } from "@/components/ui/brain-region-callouts";
 import { BrainSplitSwitch } from "@/components/ui/brain-split-switch";
 import { LoadingCurtain } from "@/components/ui/loading-curtain";
-import { PromptComposer } from "@/components/ui/prompt-composer";
+import { PromptComposer, type PromptComposerSubmission } from "@/components/ui/prompt-composer";
 import { ScorePanel } from "@/components/ui/score-panel";
 import type { BrainRegionCallout } from "@/lib/brain-inspection";
+import { buildExampleLibrary } from "@/lib/example-library";
+import { fetchFixtures } from "@/lib/api";
 import { openAnalysisStream } from "@/lib/analysis-stream";
+import type { FixtureItem } from "@/lib/schemas";
 import { useCortexStore } from "@/lib/store";
 
 export function CortexApp() {
@@ -27,6 +30,9 @@ export function CortexApp() {
   const [loaderVisible, setLoaderVisible] = useState(true);
   const [resultsVisible, setResultsVisible] = useState(false);
   const [callouts, setCallouts] = useState<BrainRegionCallout[]>([]);
+  const [fixtures, setFixtures] = useState<FixtureItem[]>([]);
+  const [fixturesLoading, setFixturesLoading] = useState(false);
+  const [fixturesError, setFixturesError] = useState<string | null>(null);
   const disconnectRef = useRef<(() => void) | null>(null);
   const loaderDismissQueuedRef = useRef(false);
 
@@ -62,6 +68,7 @@ export function CortexApp() {
     : statusText;
   const feedbackProgress = isResolvingResults ? null : latestFrame?.progress ?? null;
   const inspectionEnabled = showPanel && regionLabelsEnabled;
+  const exampleLibrary = buildExampleLibrary(fixtures);
 
   useEffect(() => {
     const syncViewportWidth = () => setViewportWidth(window.innerWidth);
@@ -132,20 +139,71 @@ export function CortexApp() {
     }
   }, [inspectionEnabled, setHoverInfo]);
 
-  function handleSubmit(text: string) {
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadFixtures() {
+      setFixturesLoading(true);
+      setFixturesError(null);
+      try {
+        const payload = await fetchFixtures();
+        if (cancelled) {
+          return;
+        }
+        setFixtures(payload.fixtures);
+      } catch (error) {
+        if (cancelled) {
+          return;
+        }
+        setFixturesError(
+          error instanceof Error ? error.message : "Failed to load the recorded fixture library.",
+        );
+      } finally {
+        if (!cancelled) {
+          setFixturesLoading(false);
+        }
+      }
+    }
+
+    void loadFixtures();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function reloadFixtures() {
+    setFixturesLoading(true);
+    setFixturesError(null);
+    try {
+      const payload = await fetchFixtures();
+      setFixtures(payload.fixtures);
+    } catch (error) {
+      setFixturesError(
+        error instanceof Error ? error.message : "Failed to load the recorded fixture library.",
+      );
+    } finally {
+      setFixturesLoading(false);
+    }
+  }
+
+  function handleSubmit(submission: PromptComposerSubmission) {
     disconnectRef.current?.();
     disconnectRef.current = null;
     setBrainOpen(false);
     setResultsVisible(false);
-    begin(text);
+    begin(submission.displayLabel);
 
     startTransition(() => {
       void (async () => {
         try {
-          const disconnect = await openAnalysisStream(text, {
-            onEvent: applyEvent,
-            onError: (error) => fail(error.message),
-          });
+          const disconnect = await openAnalysisStream(
+            submission.request,
+            {
+              onEvent: applyEvent,
+              onError: (error) => fail(error.message),
+            },
+          );
           disconnectRef.current = disconnect;
         } catch (error) {
           fail(error instanceof Error ? error.message : "Failed to open the analysis stream.");
@@ -211,9 +269,9 @@ export function CortexApp() {
             </div>
 
             <div className="absolute bottom-8 left-6 max-w-[320px] text-[10px] uppercase leading-5 tracking-[0.34em] text-slate-400 sm:left-8">
-              Predicting cortical response from language.
+              Replaying captured cortical response from local examples.
               <br />
-              Visual activation is mapped directly onto the fsaverage5 surface.
+              Text, audio, and video fixtures are mapped directly onto the fsaverage5 surface.
             </div>
 
             <div className="absolute bottom-8 right-6 text-[10px] uppercase tracking-[0.34em] text-slate-400 sm:right-8">
@@ -226,7 +284,13 @@ export function CortexApp() {
       <PromptComposer
         visible={showComposer}
         busy={busy}
+        examples={exampleLibrary}
+        captureStatusLoading={fixturesLoading}
+        captureStatusError={fixturesError}
         onSubmit={handleSubmit}
+        onRetryCaptureStatus={() => {
+          void reloadFixtures();
+        }}
         className="absolute"
       />
 

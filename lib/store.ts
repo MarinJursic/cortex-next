@@ -24,7 +24,7 @@ type CortexState = {
 
 const initialState = {
   phase: "idle" as AnalysisPhase,
-  statusText: "Awaiting a phrase to analyze.",
+  statusText: "Awaiting a recorded example.",
   provider: null as string | null,
   sessionId: null as string | null,
   currentPrompt: "",
@@ -41,7 +41,7 @@ export const useCortexStore = create<CortexState>((set) => ({
       ...initialState,
       phase: "connecting",
       currentPrompt: prompt,
-      statusText: "Opening the analysis channel.",
+      statusText: "Opening the recorded replay stream.",
     }),
   applyEvent: (event) =>
     set((state) => {
@@ -51,7 +51,10 @@ export const useCortexStore = create<CortexState>((set) => ({
             ...state,
             provider: event.provider,
             sessionId: event.session_id,
-            statusText: "Connected to the live cortical inference stream.",
+            statusText:
+              event.provider === "recorded"
+                ? "Connected to the recorded cortical replay stream."
+                : "Connected to the live cortical inference stream.",
           };
         case "analysis.preparing_events":
           return {

@@ -1,6 +1,5 @@
-import { createAnalysisSession } from "@/lib/api";
+import { createAnalysisSession, type AnalysisSessionRequest } from "@/lib/api";
 import { StreamEventSchema, type StreamEvent } from "@/lib/schemas";
-import { openMockStream } from "@/lib/mock-stream";
 
 type StreamHandlers = {
   onEvent: (event: StreamEvent) => void;
@@ -10,12 +9,11 @@ type StreamHandlers = {
 const OPEN_TIMEOUT_MS = 15000;
 const IDLE_TIMEOUT_MS = 180000;
 
-export async function openAnalysisStream(text: string, handlers: StreamHandlers) {
-  if (process.env.NEXT_PUBLIC_MOCK_MODE === "true") {
-    return openMockStream(text, handlers);
-  }
-
-  const session = await createAnalysisSession(text);
+export async function openAnalysisStream(
+  request: AnalysisSessionRequest,
+  handlers: StreamHandlers,
+) {
+  const session = await createAnalysisSession(request);
 
   return new Promise<() => void>((resolve, reject) => {
     const socket = new WebSocket(session.ws_url);
@@ -50,7 +48,7 @@ export async function openAnalysisStream(text: string, handlers: StreamHandlers)
     const refreshIdleTimeout = () => {
       window.clearTimeout(idleTimeoutId);
       idleTimeoutId = window.setTimeout(() => {
-        fail(new Error("The live inference stream timed out waiting for TRIBE output."));
+        fail(new Error("The live inference stream timed out waiting for output."));
         if (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING) {
           socket.close(4001, "Live inference timed out.");
         }
@@ -96,7 +94,7 @@ export async function openAnalysisStream(text: string, handlers: StreamHandlers)
       fail(
         new Error(
           settled
-            ? "The live cortical stream encountered a network error."
+            ? "The cortical stream encountered a network error."
             : "The analysis WebSocket failed to open.",
         ),
       );
@@ -111,7 +109,7 @@ export async function openAnalysisStream(text: string, handlers: StreamHandlers)
       const reason =
         event.reason ||
         (event.code === 1006
-          ? "The connection was interrupted before TRIBE returned a result."
+          ? "The connection was interrupted before the backend returned a result."
           : "The analysis stream closed unexpectedly.");
 
       if (!settled) {
