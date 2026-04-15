@@ -66,6 +66,40 @@ export const AnalysisSummarySchema = z.object({
   top_regions: z.array(TopRegionSchema),
 });
 
+export const EmotionEstimateSchema = z.object({
+  label: z.string(),
+  intensity: z.number(),
+  confidence: z.number(),
+  evidence: z.string(),
+});
+
+export const EmotionalArcPointSchema = z.object({
+  phase: z.string(),
+  emotion: z.string(),
+  intensity: z.number(),
+  explanation: z.string(),
+});
+
+export const EmotionAnalysisSchema = z.object({
+  schema_version: z.number().int(),
+  provider: z.string(),
+  model: z.string(),
+  generated_at: z.string(),
+  source: z.object({
+    fixture_id: z.string(),
+    modality: z.enum(["text", "audio", "video"]),
+    tribe_summary_sha256: z.string(),
+    stream_events_sha256: z.string(),
+  }),
+  headline: z.string(),
+  overview: z.string(),
+  primary_emotions: z.array(EmotionEstimateSchema),
+  emotional_arc: z.array(EmotionalArcPointSchema),
+  audience_takeaways: z.array(z.string()),
+  creative_notes: z.array(z.string()),
+  cautions: z.array(z.string()),
+});
+
 export const SessionCreateResponseSchema = z.object({
   session_id: z.string(),
   ws_url: z.string().url(),
@@ -90,6 +124,7 @@ export const FixtureItemSchema = z.object({
   events_url: z.string().nullable().optional(),
   summary_url: z.string().nullable().optional(),
   metadata_url: z.string().nullable().optional(),
+  emotion_analysis_url: z.string().nullable().optional(),
   frame_interval_ms: z.number().int().nullable().optional(),
 });
 
@@ -172,6 +207,7 @@ export const StreamEventSchema = z.discriminatedUnion("type", [
 
 export type AnalysisSummary = z.infer<typeof AnalysisSummarySchema>;
 export type BrainGuide = z.infer<typeof BrainGuideSchema>;
+export type EmotionAnalysis = z.infer<typeof EmotionAnalysisSchema>;
 export type FrameEvent = z.infer<typeof FrameEventSchema>;
 export type FixtureItem = z.infer<typeof FixtureItemSchema>;
 export type RecordedRuntimeManifest = z.infer<typeof RecordedRuntimeManifestSchema>;

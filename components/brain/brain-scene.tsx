@@ -349,6 +349,7 @@ export default function BrainScene({
     let lastColorUpdateAt = -Infinity;
     let lastColorPhase = phaseRef.current;
     let lastColorFrameIndex = -1;
+    let lastColorFrameProgress = -1;
     let lastColorHoverKey = "";
     let lastCalloutSignature = "";
     let lastCalloutRegionSignature = "";
@@ -857,6 +858,7 @@ export default function BrainScene({
 
       const hoveredKey = hoveredParcel ? `${hoveredParcel.side}:${hoveredParcel.parcelId}` : "";
       const frameIndex = currentFrame?.frame_index ?? -1;
+      const frameProgress = currentFrame?.progress ?? -1;
       const colorUpdateInterval = getColorUpdateInterval(
         currentPhase,
         panelVisible,
@@ -867,6 +869,7 @@ export default function BrainScene({
         elapsed - lastColorUpdateAt >= colorUpdateInterval ||
         currentPhase !== lastColorPhase ||
         frameIndex !== lastColorFrameIndex ||
+        Math.abs(frameProgress - lastColorFrameProgress) >= 0.0005 ||
         hoveredKey !== lastColorHoverKey;
 
       if (shouldUpdateColors) {
@@ -903,6 +906,7 @@ export default function BrainScene({
         lastColorUpdateAt = elapsed;
         lastColorPhase = currentPhase;
         lastColorFrameIndex = frameIndex;
+        lastColorFrameProgress = frameProgress;
         lastColorHoverKey = hoveredKey;
       }
 
@@ -1882,8 +1886,7 @@ function buildBrainCallouts({
 }) {
   const worldPoint = new Vector3();
   const projected = new Vector3();
-  const leftSide: BrainRegionCallout[] = [];
-  const rightSide: BrainRegionCallout[] = [];
+  const baseCallouts: BrainRegionCallout[] = [];
   const brainBounds = estimateProjectedBrainBounds({
     left,
     right,
@@ -1931,30 +1934,17 @@ function buildBrainCallouts({
       cardWidth: 0,
       cardHeight: 0,
       connectorY: anchorY,
-      align: hemisphere === "LH" ? "left" : "right",
+      align: anchorX < viewportWidth * 0.5 ? "left" : "right",
     };
-    if (hemisphere === "RH") {
-      rightSide.push(callout);
-    } else {
-      leftSide.push(callout);
-    }
+    baseCallouts.push(callout);
   }
 
-  const positionedLeft = positionCalloutsForSide(
-    leftSide,
-    "left",
+  return positionCalloutsByShortestConnectors(
+    baseCallouts,
     viewportWidth,
     viewportHeight,
     brainBounds,
   );
-  const positionedRight = positionCalloutsForSide(
-    rightSide,
-    "right",
-    viewportWidth,
-    viewportHeight,
-    brainBounds,
-  );
-  return [...positionedLeft, ...positionedRight];
 }
 
 function estimateProjectedBrainBounds({
@@ -2104,6 +2094,71 @@ function positionCalloutsForSide(
       connectorY,
     };
   });
+}
+
+function positionCalloutsByShortestConnectors(
+  callouts: BrainRegionCallout[],
+  viewportWidth: number,
+  viewportHeight: number,
+  brainBounds: ProjectedBrainBounds,
+) {
+  if (callouts.length <= 0) {
+    return [];
+  }
+
+  let bestLayout: BrainRegionCallout[] = [];
+  let bestScore = Number.POSITIVE_INFINITY;
+  const combinations = 1 << callouts.length;
+
+  for (let mask = 0; mask < combinations; mask += 1) {
+    const leftSide: BrainRegionCallout[] = [];
+    const rightSide: BrainRegionCallout[] = [];
+
+    callouts.forEach((callout, index) => {
+      if (mask & (1 << index)) {
+        rightSide.push(callout);
+      } else {
+        leftSide.push(callout);
+      }
+    });
+
+    const layout = [
+      ...positionCalloutsForSide(leftSide, "left", viewportWidth, viewportHeight, brainBounds),
+      ...positionCalloutsForSide(rightSide, "right", viewportWidth, viewportHeight, brainBounds),
+    ];
+    const score = scoreCalloutLayout(layout);
+
+    if (score < bestScore) {
+      bestScore = score;
+      bestLayout = layout;
+    }
+  }
+
+  return bestLayout;
+}
+
+function scoreCalloutLayout(callouts: BrainRegionCallout[]) {
+  let score = 0;
+  const sideCounts = {
+    left: 0,
+    right: 0,
+  };
+
+  for (const callout of callouts) {
+    sideCounts[callout.align] += 1;
+    const connectorLength = Math.hypot(
+      callout.cardX - callout.anchorX,
+      callout.connectorY - callout.anchorY,
+    );
+    const verticalDisplacement = Math.abs(callout.connectorY - callout.anchorY);
+    score += connectorLength + verticalDisplacement * 0.55;
+  }
+
+  if (sideCounts.left === 0 || sideCounts.right === 0) {
+    score += callouts.length > 1 ? 90 : 0;
+  }
+
+  return score;
 }
 
 function estimateCalloutHeight(callout: BrainRegionCallout, lineWidthScale: number) {

@@ -1,19 +1,19 @@
 # Cortex Frontend
 
-`cortex-next` is the interactive Next.js client for Cortex. It renders the 3D brain, starts analysis sessions, consumes the streamed cortical frames, and turns the backend summary into a product UI.
+`cortex-next` is the interactive Next.js client for Cortex. It renders the 3D brain, loads the recorded example library, replays captured cortical frames, and turns the saved summary into a product UI.
 
-This repo is only half of the system. The companion backend lives in `../cortex-fastapi`.
+The current product path is backend-free recorded replay: the frontend reads a storage-hosted runtime manifest and fetches recorded stream files directly in the browser. The companion backend in `../cortex-fastapi` is still used for fixture capture, publishing, and optional live/provider work.
 
 ## What This App Does
 
 At a high level, the frontend:
 
-1. lets the user browse and launch recorded examples from the local fixture library
-2. creates a backend analysis session
-3. opens a WebSocket to the backend stream
-4. applies streamed cortical activity to the left and right hemisphere meshes
+1. lets the user browse and launch the recorded examples from a static manifest
+2. fetches the selected example's recorded event stream directly from storage
+3. applies captured cortical activity to the left and right hemisphere meshes
+4. stores full frame history for post-analysis replay and scrubbing
 5. renders hover inspection, split-brain viewing, and top-region callouts
-6. shows the final summary, recommendations, and technical evidence once the stream completes
+6. shows the final summary, recommendations, and technical evidence once replay completes
 
 ## Tech Stack
 
@@ -40,9 +40,9 @@ Important frontend entrypoints:
 - `components/ui/*`
   - prompt, feedback, hover tooltip, split switch, legend, and score panel
 - `lib/api.ts`
-  - HTTP calls to create sessions, load the brain guide, and list recorded fixtures
+  - static manifest loading plus the legacy backend session helpers
 - `lib/analysis-stream.ts`
-  - WebSocket orchestration for live analysis and recorded replay
+  - static recorded replay orchestration plus the legacy WebSocket path
 - `lib/store.ts`
   - central Zustand state for phase, latest frame, summary, hover state, and errors
 - `lib/schemas.ts`
@@ -77,29 +77,28 @@ When the user submits:
 
 The composer now runs from the recorded example library only.
 
-Recorded entries are loaded from `GET /api/v1/fixtures`, including local text previews and backend-served local media preview URLs, and submitted through the normal session + WebSocket contract with `mode="replay"` and `fixture_id`.
+Recorded entries are loaded from `NEXT_PUBLIC_RECORDED_MANIFEST_URL` when that env var is set. Each selected example includes an `events_url`, so the browser can fetch the saved JSONL stream directly without creating a backend session.
 
-### 3. Session creation and stream startup
+### 3. Replay startup
 
-The frontend does not connect blindly to a socket first.
+Static replay mode is the default deployment path.
 
-It performs:
+When `NEXT_PUBLIC_RECORDED_MANIFEST_URL` is configured, the frontend:
 
-1. `POST /api/v1/sessions` through `lib/api.ts`
-2. receives `{ session_id, ws_url, expires_at }`
-3. opens a WebSocket to `ws_url`
+1. loads the runtime manifest through `fetchFixtures()`
+2. submits the selected fixture with `mode="replay"` and its `events_url`
+3. fetches that JSONL event stream from storage
+4. schedules the recorded events locally in the browser
 
 `lib/analysis-stream.ts` is responsible for:
 
 - open timeout handling
-- idle timeout handling
+- replay pacing for text, audio, and video
 - parsing every incoming event through Zod
 - forwarding valid events into the store
 - surfacing stream errors cleanly
 
-Recorded fixture discovery is a first-class runtime dependency here:
-
-- `fetchFixtures()` loads `/api/v1/fixtures` so the UI can render the local example browser from recorded bundles only
+If no recorded manifest URL is configured, the legacy backend path can still create sessions and open the backend WebSocket.
 
 ### 4. Store updates
 
@@ -113,6 +112,9 @@ It tracks:
 - `sessionId`
 - `currentPrompt`
 - `latestFrame`
+- `frameHistory`
+- `selectedFrameIndex`
+- `replayMeta`
 - `summary`
 - `errorMessage`
 - `hoverInfo`
@@ -201,7 +203,7 @@ The panel is intentionally split between:
 
 ## Brain Guide and Parcel Metadata
 
-The frontend loads parcel metadata from the backend through `GET /api/v1/brain/guide`.
+The frontend now ships the parcel metadata needed for hover/callout rendering as local JSON assets.
 
 That payload defines:
 
@@ -216,12 +218,25 @@ This is what lets the client show parcel-level copy instead of anonymous left/ri
 
 ## Environment Variables
 
-Main frontend variables:
+Main frontend variable for current recorded-only deployment:
+
+- `NEXT_PUBLIC_RECORDED_MANIFEST_URL`
+  - static runtime manifest URL used to load recorded examples and their event streams
+
+Current Cloudinary deployment value:
+
+```env
+NEXT_PUBLIC_RECORDED_MANIFEST_URL=https://res.cloudinary.com/dcelboq45/raw/upload/v1776277860/recorded-runtime/runtime-manifest.json
+```
+
+Legacy backend variable:
 
 - `NEXT_PUBLIC_API_BASE_URL`
-  - backend base URL used for session creation and brain-guide loading
+  - backend base URL used only when running the old backend session/WebSocket path
 
-Example local env:
+Do not set `NEXT_PUBLIC_API_BASE_URL` for frontend-only static replay mode.
+
+Example legacy backend env:
 
 ```env
 NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000
@@ -242,18 +257,21 @@ npm install
 npm run dev
 ```
 
+For recorded replay, set `NEXT_PUBLIC_RECORDED_MANIFEST_URL` in `.env.local` first.
+
 ### Full local project via the root launcher
 
 From the workspace root:
 
 ```bash
+./start-both.sh local-static-recorded
 ./start-both.sh local-recorded
 ./start-both.sh local-tribe-cpu
 ./start-both.sh local-tribe-mps
 ./start-both.sh remote-do
 ```
 
-The launcher starts the frontend locally in every case and switches the backend target/profile for you.
+The launcher defaults to `local-static-recorded`, kills stale local listeners by default, and only starts the backend for backend profiles.
 
 ## Scripts
 
@@ -269,12 +287,15 @@ The current product surface is intentionally replay-first.
 That means:
 
 - the UI currently submits recorded replay sessions only
-- the local example browser depends on `GET /api/v1/fixtures`
-- live audio/video upload is still a separate future track and is not exposed in this interface
+- the example browser depends on `NEXT_PUBLIC_RECORDED_MANIFEST_URL` in static mode
+- text examples intentionally do not expose media-style replay controls after completion
+- live text/audio/video upload is still a separate future track and is not exposed in this interface
 
 ## Relationship To The Backend
 
-The frontend assumes the backend will provide:
+The frontend does not require the backend for the current static replay deployment.
+
+If you run the legacy backend path, the frontend expects:
 
 - `POST /api/v1/sessions`
 - `GET /api/v1/brain/guide`

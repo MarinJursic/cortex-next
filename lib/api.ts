@@ -1,5 +1,6 @@
 import {
   BrainGuideSchema,
+  EmotionAnalysisSchema,
   FixtureListResponseSchema,
   RecordedRuntimeManifestSchema,
   SessionCreateResponseSchema,
@@ -27,6 +28,8 @@ export type AnalysisSessionRequest =
     fixture_id: string;
     events_url?: string | null;
     frame_interval_ms?: number | null;
+    modality?: "text" | "audio" | "video" | null;
+    duration_seconds?: number | null;
     metadata?: Record<string, string | number | boolean | null>;
   };
 
@@ -114,7 +117,7 @@ export async function fetchFixtures() {
     });
 
     if (!response.ok) {
-      throw new Error("Failed to load the recorded runtime manifest.");
+      throw new Error("Failed to load the example library.");
     }
 
     const manifest = RecordedRuntimeManifestSchema.parse(await response.json());
@@ -123,7 +126,7 @@ export async function fetchFixtures() {
 
   if (!API_BASE_URL) {
     throw new Error(
-      "Set NEXT_PUBLIC_RECORDED_MANIFEST_URL for static replay mode or NEXT_PUBLIC_API_BASE_URL for backend mode.",
+      "Set NEXT_PUBLIC_RECORDED_MANIFEST_URL for static mode or NEXT_PUBLIC_API_BASE_URL for backend mode.",
     );
   }
 
@@ -139,7 +142,7 @@ export async function fetchFixtures() {
   });
 
   if (!response.ok) {
-    let message = "Failed to load the recorded fixture library.";
+    let message = "Failed to load the example library.";
     try {
       const payload = (await response.json()) as { detail?: string };
       message = payload.detail ?? message;
@@ -150,6 +153,25 @@ export async function fetchFixtures() {
   }
 
   return FixtureListResponseSchema.parse(await response.json());
+}
+
+export async function fetchEmotionAnalysis(url: string) {
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+  const response = await fetch(url, {
+    method: "GET",
+    cache: "no-store",
+    signal: controller.signal,
+  }).finally(() => {
+    window.clearTimeout(timeoutId);
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to load the emotion analysis.");
+  }
+
+  return EmotionAnalysisSchema.parse(await response.json());
 }
 
 export { API_BASE_URL, RECORDED_MANIFEST_URL };

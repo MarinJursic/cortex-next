@@ -134,11 +134,11 @@ export function buildExampleLibrary(capturedFixtures: FixtureItem[]): ExampleLib
       useCaseGroup: fixture.use_case,
       clientUseCase: fixture.client_use_case ?? fixture.label,
       whatItRepresents:
-        fixture.what_it_represents ?? fixture.description ?? "Recorded replay fixture captured from the library.",
+        fixture.what_it_represents ?? fixture.description ?? "Example stimulus available in the library.",
       whySelected:
-        fixture.why_selected ?? "This example is already captured and available for replay in the current environment.",
+        fixture.why_selected ?? "This example is available for analysis in the current environment.",
       expectedOutput:
-        fixture.expected_output ?? "Use the recorded replay to inspect the saved cortical response pattern.",
+        fixture.expected_output ?? "Use the analysis to inspect the cortical response pattern.",
       emotions: ["captured"],
       text: fixture.text ?? null,
       sourceLabel: fixture.source_provider,

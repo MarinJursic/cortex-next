@@ -6,10 +6,13 @@ import { FormEvent, useState } from "react";
 import { ExampleLibraryModal } from "@/components/ui/example-library-modal";
 import type { ExampleLibraryEntry } from "@/lib/example-library";
 import type { AnalysisSessionRequest } from "@/lib/api";
+import type { ReplayMeta } from "@/lib/store";
 
 export type PromptComposerSubmission = {
   request: AnalysisSessionRequest;
   displayLabel: string;
+  replayMeta: Partial<ReplayMeta>;
+  emotionAnalysisUrl: string | null;
 };
 
 type PromptComposerProps = {
@@ -52,8 +55,17 @@ export function PromptComposer({
         fixture_id: selectedExample.capturedFixture.id,
         events_url: selectedExample.capturedFixture.events_url ?? null,
         frame_interval_ms: selectedExample.capturedFixture.frame_interval_ms ?? null,
+        modality: selectedExample.modality,
+        duration_seconds: selectedExample.durationSeconds,
       },
       displayLabel: selectedExample.label,
+      replayMeta: {
+        modality: selectedExample.modality,
+        durationSeconds: selectedExample.durationSeconds,
+        label: selectedExample.label,
+        previewUrl: selectedExample.modality === "text" ? null : selectedExample.previewUrl,
+      },
+      emotionAnalysisUrl: selectedExample.capturedFixture.emotion_analysis_url ?? null,
     });
   }
 
@@ -61,13 +73,13 @@ export function PromptComposer({
     ? busy
       ? "Decode in progress"
       : captureStatusLoading
-        ? "Loading recorded examples"
+        ? "Loading examples"
         : captureStatusError
           ? "Library unavailable"
-          : "Run recorded example"
+          : "Run analysis"
     : captureStatusLoading
-      ? "Loading recorded examples"
-      : "No recorded examples";
+      ? "Loading examples"
+      : "No examples";
 
   return (
     <>
@@ -89,11 +101,11 @@ export function PromptComposer({
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] uppercase tracking-[0.34em] text-slate-400">
-                      Recorded example library
+                      Example library
                     </div>
                     {captureStatusLoading ? (
                       <div className="text-[10px] uppercase tracking-[0.28em] text-slate-400">
-                        loading recorded fixtures...
+                        loading examples...
                       </div>
                     ) : null}
                   </div>
@@ -101,15 +113,14 @@ export function PromptComposer({
                   {captureStatusError ? (
                     <div className="flex flex-col gap-3 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                       <p>
-                        The recorded fixture library is unavailable right now. Replay is disabled until the recorded
-                        examples load again.
+                        The example library is unavailable right now. Analysis is disabled until the examples load again.
                       </p>
                       <button
                         type="button"
                         onClick={onRetryCaptureStatus}
                         className="w-fit border border-amber-300 px-3 py-2 text-[10px] uppercase tracking-[0.28em] text-amber-900 transition hover:bg-amber-100"
                       >
-                        Retry capture status
+                        Retry library
                       </button>
                     </div>
                   ) : null}
@@ -124,7 +135,7 @@ export function PromptComposer({
                         Selected example
                       </div>
                       <div className="mt-1 truncate text-base leading-6 text-slate-950">
-                        {selectedExample?.label ?? "No recorded examples available"}
+                        {selectedExample?.label ?? "No examples available"}
                       </div>
                     </button>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import type { ExampleLibraryEntry } from "@/lib/example-library";
 
@@ -10,6 +10,35 @@ const MODALITY_LABELS: Record<ExampleLibraryEntry["modality"], string> = {
   audio: "Audio",
   video: "Video",
 };
+
+const warmedPreviewAssets = new Set<string>();
+
+function warmPreviewAsset(example: ExampleLibraryEntry) {
+  if (example.modality === "text" || !example.previewUrl || warmedPreviewAssets.has(example.previewUrl)) {
+    return;
+  }
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  warmedPreviewAssets.add(example.previewUrl);
+  const media =
+    example.modality === "audio"
+      ? document.createElement("audio")
+      : document.createElement("video");
+  media.preload = "auto";
+  media.muted = true;
+  media.src = example.previewUrl;
+  media.style.position = "absolute";
+  media.style.width = "1px";
+  media.style.height = "1px";
+  media.style.opacity = "0";
+  media.style.pointerEvents = "none";
+  media.style.left = "-9999px";
+  media.setAttribute("aria-hidden", "true");
+  document.body.appendChild(media);
+  media.load();
+}
 
 function formatDurationSeconds(value: number | null) {
   if (typeof value !== "number" || Number.isNaN(value)) {
@@ -85,7 +114,36 @@ export function ExampleLibraryModal({
     filtered[0] ??
     examples[0] ??
     null;
+  const selectedIndex = selectedExample
+    ? filtered.findIndex((example) => example.id === selectedExample.id)
+    : -1;
   const selectedDurationLabel = formatDurationSeconds(selectedExample?.durationSeconds ?? null);
+  const warmupExamples = useMemo(() => {
+    if (!selectedExample) {
+      return [];
+    }
+
+    const nearby = new Map<string, ExampleLibraryEntry>();
+    nearby.set(selectedExample.id, selectedExample);
+
+    if (selectedIndex >= 0) {
+      for (let offset = -3; offset <= 3; offset += 1) {
+        const example = filtered[selectedIndex + offset];
+        if (example) {
+          nearby.set(example.id, example);
+        }
+      }
+    }
+
+    return Array.from(nearby.values()).filter((example) => example.modality !== "text" && example.previewUrl);
+  }, [filtered, selectedExample, selectedIndex]);
+
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    warmupExamples.forEach(warmPreviewAsset);
+  }, [open, warmupExamples]);
 
   return (
     <AnimatePresence initial={false}>
@@ -111,7 +169,7 @@ export function ExampleLibraryModal({
                     Cortex Example Library
                   </div>
                   <div className="mt-2 text-2xl leading-tight text-slate-950">
-                    Browse the recorded examples
+                    Browse examples
                   </div>
                 </div>
               <button
@@ -129,7 +187,7 @@ export function ExampleLibraryModal({
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search recorded examples, use cases, emotions, or sources"
+                    placeholder="Search examples, use cases, emotions, or sources"
                     className="h-12 w-full border-b border-slate-200 bg-transparent px-0 text-base text-slate-950 outline-none placeholder:text-slate-400"
                   />
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -172,7 +230,7 @@ export function ExampleLibraryModal({
 
                 <div className="max-h-[48vh] overflow-y-auto px-5 py-4 sm:max-h-[calc(100vh-250px)] sm:px-6">
                   <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-slate-400">
-                    {filtered.length} recorded examples visible
+                    {filtered.length} examples visible
                   </div>
                   <div className="space-y-3">
                     {filtered.map((example) => {
@@ -183,6 +241,8 @@ export function ExampleLibraryModal({
                           key={example.id}
                           type="button"
                           onClick={() => onSelect(example.id)}
+                          onFocus={() => warmPreviewAsset(example)}
+                          onMouseEnter={() => warmPreviewAsset(example)}
                           className={`block w-full border p-4 text-left transition ${
                             selected
                               ? "border-slate-950 bg-slate-950 text-white"
@@ -195,7 +255,7 @@ export function ExampleLibraryModal({
                             </span>
                             <span className={selected ? "text-white/60" : "text-slate-300"}>/</span>
                             <span className={selected ? "text-white/70" : "text-slate-400"}>
-                              Recorded
+                              Cortex
                             </span>
                             {durationLabel ? (
                               <>
@@ -229,70 +289,72 @@ export function ExampleLibraryModal({
                 </div>
               </div>
 
-              <div className="min-h-0 overflow-y-auto px-5 py-5 sm:px-6">
+              <div className="min-h-0 flex flex-col">
                 {selectedExample ? (
                   <>
-                    <MediaPreviewCard example={selectedExample} />
+                    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">
+                      <MediaPreviewCard example={selectedExample} />
 
-                    <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-slate-400">
-                      <span className="border border-slate-200 px-2 py-1">
-                        {MODALITY_LABELS[selectedExample.modality]}
-                      </span>
-                      <span className="border border-slate-200 px-2 py-1">
-                        Recorded replay
-                      </span>
-                      {selectedDurationLabel ? (
-                        <span className="border border-slate-200 px-2 py-1">{selectedDurationLabel}</span>
-                      ) : null}
-                      <span className="border border-slate-200 px-2 py-1">{selectedExample.useCaseGroup}</span>
-                    </div>
-                    <div className="mt-4 text-3xl leading-tight text-slate-950">{selectedExample.label}</div>
-                    <div className="mt-3 text-sm leading-6 text-slate-600">
-                      {selectedExample.clientUseCase}
-                    </div>
-
-                    <DetailBlock
-                      title="What it represents"
-                      content={selectedExample.whatItRepresents}
-                    />
-                    <DetailBlock title="Why this example" content={selectedExample.whySelected} />
-                    <DetailBlock title="Expected output" content={selectedExample.expectedOutput} />
-
-                    <div className="mt-5">
-                      <div className="text-[10px] uppercase tracking-[0.3em] text-slate-400">
-                        Emotional tags
+                      <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-slate-400">
+                        <span className="border border-slate-200 px-2 py-1">
+                          {MODALITY_LABELS[selectedExample.modality]}
+                        </span>
+                        <span className="border border-slate-200 px-2 py-1">
+                          Cortex analysis
+                        </span>
+                        {selectedDurationLabel ? (
+                          <span className="border border-slate-200 px-2 py-1">{selectedDurationLabel}</span>
+                        ) : null}
+                        <span className="border border-slate-200 px-2 py-1">{selectedExample.useCaseGroup}</span>
                       </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        {selectedExample.emotions.map((emotion) => (
-                          <span
-                            key={emotion}
-                            className="border border-slate-200 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-slate-500"
-                          >
-                            {emotion}
-                          </span>
-                        ))}
+                      <div className="mt-4 text-3xl leading-tight text-slate-950">{selectedExample.label}</div>
+                      <div className="mt-3 text-sm leading-6 text-slate-600">
+                        {selectedExample.clientUseCase}
                       </div>
-                    </div>
 
-                    {selectedExample.sourceUrl ? (
+                      <DetailBlock
+                        title="What it represents"
+                        content={selectedExample.whatItRepresents}
+                      />
+                      <DetailBlock title="Why this example" content={selectedExample.whySelected} />
+                      <DetailBlock title="Expected output" content={selectedExample.expectedOutput} />
+
                       <div className="mt-5">
                         <div className="text-[10px] uppercase tracking-[0.3em] text-slate-400">
-                          Source
+                          Emotional tags
                         </div>
-                        <a
-                          href={selectedExample.sourceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-3 inline-block text-sm leading-6 text-slate-700 underline decoration-slate-300 underline-offset-4 transition hover:text-slate-950"
-                        >
-                          {selectedExample.sourceLabel ?? "View source"}
-                        </a>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {selectedExample.emotions.map((emotion) => (
+                            <span
+                              key={emotion}
+                              className="border border-slate-200 px-2 py-1 text-[10px] uppercase tracking-[0.18em] text-slate-500"
+                            >
+                              {emotion}
+                            </span>
+                          ))}
+                        </div>
                       </div>
-                    ) : null}
 
-                    <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5">
+                      {selectedExample.sourceUrl ? (
+                        <div className="mt-5">
+                          <div className="text-[10px] uppercase tracking-[0.3em] text-slate-400">
+                            Source
+                          </div>
+                          <a
+                            href={selectedExample.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-3 inline-block text-sm leading-6 text-slate-700 underline decoration-slate-300 underline-offset-4 transition hover:text-slate-950"
+                          >
+                            {selectedExample.sourceLabel ?? "View source"}
+                          </a>
+                        </div>
+                      ) : null}
+                    </div>
+
+                    <div className="flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-5 py-4 shadow-[0_-18px_50px_rgba(15,23,42,0.06)] backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:px-6">
                       <div className="text-sm leading-6 text-slate-600">
-                        This example is already stored and runs from the recorded replay library.
+                        Use this stimulus to generate the cortical readout.
                       </div>
                       <button
                         type="button"
@@ -308,7 +370,7 @@ export function ExampleLibraryModal({
                   </>
                 ) : (
                   <div className="text-sm leading-6 text-slate-500">
-                    No recorded examples match the current filters.
+                    No examples match the current filters.
                   </div>
                 )}
               </div>
@@ -364,7 +426,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
           <div className="border border-slate-200 bg-white p-4">
             <div className="text-[10px] uppercase tracking-[0.28em] text-slate-400">Text stimulus</div>
             <div className="mt-3 text-base leading-8 text-slate-800">
-              {example.text ?? "This recorded text example is available for replay, but the raw authored text is not embedded in the current fixture listing."}
+              {example.text ?? "This text stimulus is available, but the raw authored text is not embedded in the current listing."}
             </div>
           </div>
         ) : example.previewUrl ? (
@@ -387,7 +449,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
                   ))}
                 </div>
               </div>
-              <audio controls preload="none" className="w-full" src={example.previewUrl}>
+              <audio controls preload="auto" className="w-full" src={example.previewUrl}>
                 Your browser does not support audio playback.
               </audio>
             </div>
@@ -395,7 +457,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
             <div className="space-y-4">
               <video
                 controls
-                preload="metadata"
+                preload="auto"
                 playsInline
                 className="aspect-video w-full border border-slate-200 bg-slate-950 object-cover"
                 src={example.previewUrl}
@@ -403,8 +465,8 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
                 Your browser does not support video playback.
               </video>
               <div className="text-sm leading-6 text-slate-600">
-                Preview the clip before selecting it. Large public-domain videos are loaded with metadata first to
-                keep the library responsive.
+                Preview the clip before selecting it. Nearby media are warmed in the background so switching feels
+                immediate.
               </div>
             </div>
           )

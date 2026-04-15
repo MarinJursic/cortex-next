@@ -13,6 +13,8 @@ const STATIC_STARTED_DELAY_MS = 180;
 const STATIC_SUMMARY_DELAY_MS = 45;
 const STATIC_DONE_DELAY_MS = 20;
 const DEFAULT_STATIC_FRAME_INTERVAL_MS = 45;
+const MIN_MEDIA_FRAME_INTERVAL_MS = 110;
+const MAX_MEDIA_FRAME_INTERVAL_MS = 650;
 
 function normalizeRecordedEvent(event: StreamEvent): StreamEvent {
   if (event.type === "session.accepted") {
@@ -30,12 +32,42 @@ function normalizeRecordedEvent(event: StreamEvent): StreamEvent {
   return event;
 }
 
+function resolveStaticFrameIntervalMs(
+  request: AnalysisSessionRequest,
+  events: StreamEvent[],
+) {
+  const configured = request.frame_interval_ms ?? DEFAULT_STATIC_FRAME_INTERVAL_MS;
+  if (request.modality === "text") {
+    return configured;
+  }
+
+  const frameCount =
+    events.find((event) => event.type === "analysis.started")?.total_frames ??
+    events.filter((event) => event.type === "analysis.frame").length;
+  const durationSeconds = request.duration_seconds;
+
+  if (
+    typeof durationSeconds !== "number" ||
+    !Number.isFinite(durationSeconds) ||
+    durationSeconds <= 0 ||
+    frameCount <= 1
+  ) {
+    return Math.max(configured, MIN_MEDIA_FRAME_INTERVAL_MS);
+  }
+
+  const mediaPacedInterval = (durationSeconds * 1000) / Math.max(frameCount - 1, 1);
+  return Math.max(
+    MIN_MEDIA_FRAME_INTERVAL_MS,
+    Math.min(MAX_MEDIA_FRAME_INTERVAL_MS, mediaPacedInterval),
+  );
+}
+
 async function openStaticRecordedReplay(
   request: AnalysisSessionRequest,
   handlers: StreamHandlers,
 ) {
   if (!request.events_url) {
-    throw new Error("The selected recorded example does not include an events URL.");
+    throw new Error("The selected example does not include timeline data.");
   }
 
   const controller = new AbortController();
@@ -49,7 +81,7 @@ async function openStaticRecordedReplay(
   });
 
   if (!response.ok) {
-    throw new Error("Failed to load the recorded replay stream.");
+    throw new Error("Failed to load the cortical timeline.");
   }
 
   const rawPayload = await response.text();
@@ -59,7 +91,7 @@ async function openStaticRecordedReplay(
     .filter(Boolean)
     .map((line) => normalizeRecordedEvent(StreamEventSchema.parse(JSON.parse(line))));
 
-  const frameIntervalMs = request.frame_interval_ms ?? DEFAULT_STATIC_FRAME_INTERVAL_MS;
+  const frameIntervalMs = resolveStaticFrameIntervalMs(request, events);
 
   return new Promise<() => void>((resolve) => {
     const timerIds = new Set<number>();

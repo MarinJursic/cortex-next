@@ -11,12 +11,13 @@ import { BrainRegionCallouts } from "@/components/ui/brain-region-callouts";
 import { BrainSplitSwitch } from "@/components/ui/brain-split-switch";
 import { LoadingCurtain } from "@/components/ui/loading-curtain";
 import { PromptComposer, type PromptComposerSubmission } from "@/components/ui/prompt-composer";
+import { ReplayTimeline } from "@/components/ui/replay-timeline";
 import { ScorePanel } from "@/components/ui/score-panel";
 import type { BrainRegionCallout } from "@/lib/brain-inspection";
 import { buildExampleLibrary } from "@/lib/example-library";
-import { fetchFixtures } from "@/lib/api";
+import { fetchEmotionAnalysis, fetchFixtures } from "@/lib/api";
 import { openAnalysisStream } from "@/lib/analysis-stream";
-import type { FixtureItem } from "@/lib/schemas";
+import type { EmotionAnalysis, FixtureItem, FrameEvent } from "@/lib/schemas";
 import { useCortexStore } from "@/lib/store";
 
 export function CortexApp() {
@@ -33,8 +34,13 @@ export function CortexApp() {
   const [fixtures, setFixtures] = useState<FixtureItem[]>([]);
   const [fixturesLoading, setFixturesLoading] = useState(false);
   const [fixturesError, setFixturesError] = useState<string | null>(null);
+  const [timelinePreviewFrame, setTimelinePreviewFrame] = useState<FrameEvent | null>(null);
+  const [emotionAnalysis, setEmotionAnalysis] = useState<EmotionAnalysis | null>(null);
+  const [emotionAnalysisLoading, setEmotionAnalysisLoading] = useState(false);
+  const [emotionAnalysisError, setEmotionAnalysisError] = useState<string | null>(null);
   const disconnectRef = useRef<(() => void) | null>(null);
   const loaderDismissQueuedRef = useRef(false);
+  const emotionAnalysisRequestRef = useRef(0);
 
   const phase = useCortexStore((state) => state.phase);
   const latestFrame = useCortexStore((state) => state.latestFrame);
@@ -69,6 +75,7 @@ export function CortexApp() {
   const feedbackProgress = isResolvingResults ? null : latestFrame?.progress ?? null;
   const inspectionEnabled = showPanel && regionLabelsEnabled;
   const exampleLibrary = buildExampleLibrary(fixtures);
+  const sceneFrame = timelinePreviewFrame ?? latestFrame;
 
   useEffect(() => {
     const syncViewportWidth = () => setViewportWidth(window.innerWidth);
@@ -156,7 +163,7 @@ export function CortexApp() {
           return;
         }
         setFixturesError(
-          error instanceof Error ? error.message : "Failed to load the recorded fixture library.",
+          error instanceof Error ? error.message : "Failed to load the example library.",
         );
       } finally {
         if (!cancelled) {
@@ -180,7 +187,7 @@ export function CortexApp() {
       setFixtures(payload.fixtures);
     } catch (error) {
       setFixturesError(
-        error instanceof Error ? error.message : "Failed to load the recorded fixture library.",
+        error instanceof Error ? error.message : "Failed to load the example library.",
       );
     } finally {
       setFixturesLoading(false);
@@ -192,7 +199,35 @@ export function CortexApp() {
     disconnectRef.current = null;
     setBrainOpen(false);
     setResultsVisible(false);
-    begin(submission.displayLabel);
+    setTimelinePreviewFrame(null);
+    setEmotionAnalysis(null);
+    setEmotionAnalysisError(null);
+    const emotionAnalysisUrl = submission.emotionAnalysisUrl;
+    setEmotionAnalysisLoading(Boolean(emotionAnalysisUrl));
+    const emotionAnalysisRequestId = emotionAnalysisRequestRef.current + 1;
+    emotionAnalysisRequestRef.current = emotionAnalysisRequestId;
+    begin(submission.displayLabel, submission.replayMeta);
+
+    if (emotionAnalysisUrl) {
+      void (async () => {
+        try {
+          const analysis = await fetchEmotionAnalysis(emotionAnalysisUrl);
+          if (emotionAnalysisRequestRef.current === emotionAnalysisRequestId) {
+            setEmotionAnalysis(analysis);
+          }
+        } catch (error) {
+          if (emotionAnalysisRequestRef.current === emotionAnalysisRequestId) {
+            setEmotionAnalysisError(
+              error instanceof Error ? error.message : "Failed to load the emotion analysis.",
+            );
+          }
+        } finally {
+          if (emotionAnalysisRequestRef.current === emotionAnalysisRequestId) {
+            setEmotionAnalysisLoading(false);
+          }
+        }
+      })();
+    }
 
     startTransition(() => {
       void (async () => {
@@ -217,6 +252,11 @@ export function CortexApp() {
     disconnectRef.current = null;
     setBrainOpen(false);
     setResultsVisible(false);
+    setTimelinePreviewFrame(null);
+    setEmotionAnalysis(null);
+    setEmotionAnalysisError(null);
+    setEmotionAnalysisLoading(false);
+    emotionAnalysisRequestRef.current += 1;
     reset();
   }
 
@@ -227,7 +267,7 @@ export function CortexApp() {
 
       <BrainScene
         phase={phase}
-        frame={latestFrame}
+        frame={sceneFrame}
         isOpen={brainOpen}
         panelVisible={showPanel}
         inspectEnabled={inspectionEnabled}
@@ -269,9 +309,9 @@ export function CortexApp() {
             </div>
 
             <div className="absolute bottom-8 left-6 max-w-[320px] text-[10px] uppercase leading-5 tracking-[0.34em] text-slate-400 sm:left-8">
-              Replaying captured cortical response from recorded examples.
+              Mapping cortical response patterns from curated stimuli.
               <br />
-              Text, audio, and video fixtures are mapped directly onto the fsaverage5 surface.
+              Text, audio, and video inputs are mapped directly onto the fsaverage5 surface.
             </div>
 
             <div className="absolute bottom-8 right-6 text-[10px] uppercase tracking-[0.34em] text-slate-400 sm:right-8">
@@ -312,6 +352,12 @@ export function CortexApp() {
         centerX={splitControlCenterX}
       />
 
+      <ReplayTimeline
+        visible={showPanel && phase === "complete"}
+        centerX={splitControlCenterX}
+        onPreviewFrame={setTimelinePreviewFrame}
+      />
+
       <BrainLegend
         phase={phase}
       />
@@ -331,6 +377,9 @@ export function CortexApp() {
             <ScorePanel
               phase={phase}
               summary={deferredSummary}
+              emotionAnalysis={emotionAnalysis}
+              emotionAnalysisLoading={emotionAnalysisLoading}
+              emotionAnalysisError={emotionAnalysisError}
               errorMessage={errorMessage}
               onReset={handleReset}
             />
