@@ -111,7 +111,7 @@ export function ExampleLibraryModal({
                     Cortex Example Library
                   </div>
                   <div className="mt-2 text-2xl leading-tight text-slate-950">
-                    Browse the local recorded examples
+                    Browse the recorded examples
                   </div>
                 </div>
               <button
@@ -129,7 +129,7 @@ export function ExampleLibraryModal({
                   <input
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search local examples, use cases, emotions, or sources"
+                    placeholder="Search recorded examples, use cases, emotions, or sources"
                     className="h-12 w-full border-b border-slate-200 bg-transparent px-0 text-base text-slate-950 outline-none placeholder:text-slate-400"
                   />
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -172,7 +172,7 @@ export function ExampleLibraryModal({
 
                 <div className="max-h-[48vh] overflow-y-auto px-5 py-4 sm:max-h-[calc(100vh-250px)] sm:px-6">
                   <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-slate-400">
-                    {filtered.length} local examples visible
+                    {filtered.length} recorded examples visible
                   </div>
                   <div className="space-y-3">
                     {filtered.map((example) => {
@@ -292,7 +292,7 @@ export function ExampleLibraryModal({
 
                     <div className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-5">
                       <div className="text-sm leading-6 text-slate-600">
-                        This example is already stored locally and runs from the recorded replay library.
+                        This example is already stored and runs from the recorded replay library.
                       </div>
                       <button
                         type="button"
@@ -308,7 +308,7 @@ export function ExampleLibraryModal({
                   </>
                 ) : (
                   <div className="text-sm leading-6 text-slate-500">
-                    No local recorded examples match the current filters.
+                    No recorded examples match the current filters.
                   </div>
                 )}
               </div>

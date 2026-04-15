@@ -50,6 +50,8 @@ export function PromptComposer({
       request: {
         mode: "replay",
         fixture_id: selectedExample.capturedFixture.id,
+        events_url: selectedExample.capturedFixture.events_url ?? null,
+        frame_interval_ms: selectedExample.capturedFixture.frame_interval_ms ?? null,
       },
       displayLabel: selectedExample.label,
     });
@@ -59,13 +61,13 @@ export function PromptComposer({
     ? busy
       ? "Decode in progress"
       : captureStatusLoading
-        ? "Loading local examples"
+        ? "Loading recorded examples"
         : captureStatusError
           ? "Library unavailable"
           : "Run recorded example"
     : captureStatusLoading
-      ? "Loading local examples"
-      : "No local examples";
+      ? "Loading recorded examples"
+      : "No recorded examples";
 
   return (
     <>
@@ -87,11 +89,11 @@ export function PromptComposer({
                 <div className="flex flex-col gap-3">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] uppercase tracking-[0.34em] text-slate-400">
-                      Local recorded example library
+                      Recorded example library
                     </div>
                     {captureStatusLoading ? (
                       <div className="text-[10px] uppercase tracking-[0.28em] text-slate-400">
-                        loading local fixtures...
+                        loading recorded fixtures...
                       </div>
                     ) : null}
                   </div>
@@ -99,7 +101,7 @@ export function PromptComposer({
                   {captureStatusError ? (
                     <div className="flex flex-col gap-3 border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                       <p>
-                        The local fixture library is unavailable right now. Replay is disabled until the recorded
+                        The recorded fixture library is unavailable right now. Replay is disabled until the recorded
                         examples load again.
                       </p>
                       <button
@@ -122,7 +124,7 @@ export function PromptComposer({
                         Selected example
                       </div>
                       <div className="mt-1 truncate text-base leading-6 text-slate-950">
-                        {selectedExample?.label ?? "No local examples available"}
+                        {selectedExample?.label ?? "No recorded examples available"}
                       </div>
                     </button>
 

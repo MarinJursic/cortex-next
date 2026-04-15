@@ -269,7 +269,7 @@ export function CortexApp() {
             </div>
 
             <div className="absolute bottom-8 left-6 max-w-[320px] text-[10px] uppercase leading-5 tracking-[0.34em] text-slate-400 sm:left-8">
-              Replaying captured cortical response from local examples.
+              Replaying captured cortical response from recorded examples.
               <br />
               Text, audio, and video fixtures are mapped directly onto the fsaverage5 surface.
             </div>

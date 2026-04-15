@@ -86,9 +86,20 @@ export const FixtureItemSchema = z.object({
   source_url: z.string().nullable().optional(),
   text: z.string().nullable().optional(),
   preview_url: z.string().nullable().optional(),
+  request_url: z.string().nullable().optional(),
+  events_url: z.string().nullable().optional(),
+  summary_url: z.string().nullable().optional(),
+  metadata_url: z.string().nullable().optional(),
+  frame_interval_ms: z.number().int().nullable().optional(),
 });
 
 export const FixtureListResponseSchema = z.object({
+  fixtures: z.array(FixtureItemSchema),
+});
+
+export const RecordedRuntimeManifestSchema = z.object({
+  generated_at: z.string().nullable().optional(),
+  provider: z.string().nullable().optional(),
   fixtures: z.array(FixtureItemSchema),
 });
 
@@ -163,5 +174,6 @@ export type AnalysisSummary = z.infer<typeof AnalysisSummarySchema>;
 export type BrainGuide = z.infer<typeof BrainGuideSchema>;
 export type FrameEvent = z.infer<typeof FrameEventSchema>;
 export type FixtureItem = z.infer<typeof FixtureItemSchema>;
+export type RecordedRuntimeManifest = z.infer<typeof RecordedRuntimeManifestSchema>;
 export type StreamEvent = z.infer<typeof StreamEventSchema>;
 export type TopRegion = z.infer<typeof TopRegionSchema>;

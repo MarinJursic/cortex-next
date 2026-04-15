@@ -8,11 +8,120 @@ type StreamHandlers = {
 
 const OPEN_TIMEOUT_MS = 15000;
 const IDLE_TIMEOUT_MS = 180000;
+const STATIC_PREPARING_DELAY_MS = 220;
+const STATIC_STARTED_DELAY_MS = 180;
+const STATIC_SUMMARY_DELAY_MS = 45;
+const STATIC_DONE_DELAY_MS = 20;
+const DEFAULT_STATIC_FRAME_INTERVAL_MS = 45;
+
+function normalizeRecordedEvent(event: StreamEvent): StreamEvent {
+  if (event.type === "session.accepted") {
+    return {
+      ...event,
+      provider: "recorded",
+    };
+  }
+  if (event.type === "analysis.summary") {
+    return {
+      ...event,
+      provider: "recorded",
+    };
+  }
+  return event;
+}
+
+async function openStaticRecordedReplay(
+  request: AnalysisSessionRequest,
+  handlers: StreamHandlers,
+) {
+  if (!request.events_url) {
+    throw new Error("The selected recorded example does not include an events URL.");
+  }
+
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), OPEN_TIMEOUT_MS);
+  const response = await fetch(request.events_url, {
+    method: "GET",
+    cache: "no-store",
+    signal: controller.signal,
+  }).finally(() => {
+    window.clearTimeout(timeoutId);
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to load the recorded replay stream.");
+  }
+
+  const rawPayload = await response.text();
+  const events = rawPayload
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => normalizeRecordedEvent(StreamEventSchema.parse(JSON.parse(line))));
+
+  const frameIntervalMs = request.frame_interval_ms ?? DEFAULT_STATIC_FRAME_INTERVAL_MS;
+
+  return new Promise<() => void>((resolve) => {
+    const timerIds = new Set<number>();
+    let cancelled = false;
+
+    const clearTimers = () => {
+      for (const timerId of timerIds) {
+        window.clearTimeout(timerId);
+      }
+      timerIds.clear();
+    };
+
+    const schedule = (delayMs: number, callback: () => void) => {
+      const timerId = window.setTimeout(() => {
+        timerIds.delete(timerId);
+        if (!cancelled) {
+          callback();
+        }
+      }, delayMs);
+      timerIds.add(timerId);
+    };
+
+    let delayMs = 0;
+    for (const event of events) {
+      schedule(delayMs, () => handlers.onEvent(event));
+      switch (event.type) {
+        case "session.accepted":
+          break;
+        case "analysis.preparing_events":
+          delayMs += STATIC_PREPARING_DELAY_MS;
+          break;
+        case "analysis.started":
+          delayMs += STATIC_STARTED_DELAY_MS;
+          break;
+        case "analysis.frame":
+          delayMs += frameIntervalMs;
+          break;
+        case "analysis.summary":
+          delayMs += STATIC_SUMMARY_DELAY_MS;
+          break;
+        case "analysis.done":
+        case "analysis.error":
+          delayMs += STATIC_DONE_DELAY_MS;
+          break;
+      }
+    }
+
+    resolve(() => {
+      cancelled = true;
+      clearTimers();
+    });
+  });
+}
 
 export async function openAnalysisStream(
   request: AnalysisSessionRequest,
   handlers: StreamHandlers,
 ) {
+  if (request.events_url) {
+    return openStaticRecordedReplay(request, handlers);
+  }
+
   const session = await createAnalysisSession(request);
 
   return new Promise<() => void>((resolve, reject) => {
