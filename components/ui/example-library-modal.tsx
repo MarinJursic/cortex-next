@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import type { ExampleLibraryEntry } from "@/lib/example-library";
 
@@ -11,33 +11,66 @@ const MODALITY_LABELS: Record<ExampleLibraryEntry["modality"], string> = {
   video: "Video",
 };
 
-const warmedPreviewAssets = new Set<string>();
+const previewObjectUrls = new Map<string, string>();
+const previewWarmPromises = new Map<string, Promise<void>>();
+const previewListeners = new Map<string, Set<() => void>>();
+
+function subscribeToPreview(url: string, listener: () => void) {
+  const listeners = previewListeners.get(url) ?? new Set<() => void>();
+  listeners.add(listener);
+  previewListeners.set(url, listeners);
+  return () => {
+    const current = previewListeners.get(url);
+    if (!current) {
+      return;
+    }
+    current.delete(listener);
+    if (current.size === 0) {
+      previewListeners.delete(url);
+    }
+  };
+}
+
+function notifyPreview(url: string) {
+  previewListeners.get(url)?.forEach((listener) => listener());
+}
 
 function warmPreviewAsset(example: ExampleLibraryEntry) {
-  if (example.modality === "text" || !example.previewUrl || warmedPreviewAssets.has(example.previewUrl)) {
+  if (example.modality === "text" || !example.previewUrl) {
     return;
   }
-  if (typeof document === "undefined") {
+  if (typeof window === "undefined") {
+    return;
+  }
+  if (previewObjectUrls.has(example.previewUrl) || previewWarmPromises.has(example.previewUrl)) {
     return;
   }
 
-  warmedPreviewAssets.add(example.previewUrl);
-  const media =
-    example.modality === "audio"
-      ? document.createElement("audio")
-      : document.createElement("video");
-  media.preload = "auto";
-  media.muted = true;
-  media.src = example.previewUrl;
-  media.style.position = "absolute";
-  media.style.width = "1px";
-  media.style.height = "1px";
-  media.style.opacity = "0";
-  media.style.pointerEvents = "none";
-  media.style.left = "-9999px";
-  media.setAttribute("aria-hidden", "true");
-  document.body.appendChild(media);
-  media.load();
+  const previewUrl = example.previewUrl;
+  const promise = fetch(previewUrl, {
+    cache: "force-cache",
+    mode: "cors",
+  })
+    .then((response) => {
+      if (!response.ok) {
+        throw new Error(`Failed to warm preview asset: ${response.status}`);
+      }
+      return response.blob();
+    })
+    .then((blob) => {
+      if (!previewObjectUrls.has(previewUrl)) {
+        previewObjectUrls.set(previewUrl, URL.createObjectURL(blob));
+      }
+    })
+    .catch(() => {
+      return;
+    })
+    .finally(() => {
+      previewWarmPromises.delete(previewUrl);
+      notifyPreview(previewUrl);
+    });
+
+  previewWarmPromises.set(previewUrl, promise);
 }
 
 function formatDurationSeconds(value: number | null) {
@@ -145,6 +178,13 @@ export function ExampleLibraryModal({
     warmupExamples.forEach(warmPreviewAsset);
   }, [open, warmupExamples]);
 
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    filtered.slice(0, 8).forEach(warmPreviewAsset);
+  }, [filtered, open]);
+
   return (
     <AnimatePresence initial={false}>
       {open ? (
@@ -182,7 +222,7 @@ export function ExampleLibraryModal({
             </div>
 
             <div className="grid min-h-0 flex-1 gap-0 lg:grid-cols-[minmax(0,0.92fr)_minmax(360px,0.86fr)]">
-              <div className="min-h-0 border-b border-slate-200 lg:border-b-0 lg:border-r">
+              <div className="flex min-h-0 flex-col border-b border-slate-200 lg:border-b-0 lg:border-r">
                 <div className="border-b border-slate-200 px-5 py-4 sm:px-6">
                   <input
                     value={query}
@@ -228,7 +268,7 @@ export function ExampleLibraryModal({
                   </div>
                 </div>
 
-                <div className="max-h-[48vh] overflow-y-auto px-5 py-4 sm:max-h-[calc(100vh-250px)] sm:px-6">
+                <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-24 [scroll-padding-bottom:6rem] sm:px-6 sm:pb-32 sm:[scroll-padding-bottom:8rem]">
                   <div className="mb-3 text-[10px] uppercase tracking-[0.28em] text-slate-400">
                     {filtered.length} examples visible
                   </div>
@@ -416,6 +456,8 @@ function DetailBlock({ title, content }: { title: string; content: string }) {
 }
 
 function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
+  const previewSrc = useBufferedPreviewUrl(example);
+
   return (
     <div className="mb-6 overflow-hidden border border-slate-200 bg-[linear-gradient(180deg,rgba(248,250,252,0.92),rgba(241,245,249,0.85))]">
       <div className="border-b border-slate-200 px-4 py-3 text-[10px] uppercase tracking-[0.3em] text-slate-400">
@@ -429,7 +471,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
               {example.text ?? "This text stimulus is available, but the raw authored text is not embedded in the current listing."}
             </div>
           </div>
-        ) : example.previewUrl ? (
+        ) : previewSrc ? (
           example.modality === "audio" ? (
             <div className="space-y-4">
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
@@ -449,7 +491,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
                   ))}
                 </div>
               </div>
-              <audio controls preload="auto" className="w-full" src={example.previewUrl}>
+              <audio controls preload="auto" className="w-full" src={previewSrc}>
                 Your browser does not support audio playback.
               </audio>
             </div>
@@ -460,7 +502,7 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
                 preload="auto"
                 playsInline
                 className="aspect-video w-full border border-slate-200 bg-slate-950 object-cover"
-                src={example.previewUrl}
+                src={previewSrc}
               >
                 Your browser does not support video playback.
               </video>
@@ -477,5 +519,22 @@ function MediaPreviewCard({ example }: { example: ExampleLibraryEntry }) {
         )}
       </div>
     </div>
+  );
+}
+
+function useBufferedPreviewUrl(example: ExampleLibraryEntry) {
+  const previewUrl = example.modality === "text" ? null : example.previewUrl;
+
+  useEffect(() => {
+    if (!previewUrl) {
+      return;
+    }
+    warmPreviewAsset(example);
+  }, [example, previewUrl]);
+
+  return useSyncExternalStore(
+    (onStoreChange) => (previewUrl ? subscribeToPreview(previewUrl, onStoreChange) : () => {}),
+    () => (previewUrl ? previewObjectUrls.get(previewUrl) ?? previewUrl : null),
+    () => (previewUrl ? previewObjectUrls.get(previewUrl) ?? previewUrl : null),
   );
 }

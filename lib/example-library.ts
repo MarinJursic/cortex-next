@@ -1,5 +1,6 @@
 import libraryData from "@/data/expanded-example-library.json";
 import type { FixtureItem } from "@/lib/schemas";
+import { normalizePreviewUrl } from "@/lib/preview-media";
 
 type Modality = "text" | "audio" | "video";
 
@@ -117,8 +118,10 @@ export function buildExampleLibrary(capturedFixtures: FixtureItem[]): ExampleLib
         text: capturedFixture.text ?? seed.text,
         sourceLabel: capturedFixture.source_provider,
         sourceUrl: capturedFixture.source_url ?? seed.sourceUrl,
-        previewUrl:
+        previewUrl: normalizePreviewUrl(
           capturedFixture.preview_url ?? capturedFixture.source_url ?? seed.previewUrl ?? seed.sourceUrl,
+          capturedFixture.modality,
+        ),
         capturedFixture,
       },
     ];
@@ -143,7 +146,7 @@ export function buildExampleLibrary(capturedFixtures: FixtureItem[]): ExampleLib
       text: fixture.text ?? null,
       sourceLabel: fixture.source_provider,
       sourceUrl: fixture.source_url ?? null,
-      previewUrl: fixture.preview_url ?? fixture.source_url ?? null,
+      previewUrl: normalizePreviewUrl(fixture.preview_url ?? fixture.source_url ?? null, fixture.modality),
       durationSeconds: null,
       capturedFixture: fixture,
     }));
