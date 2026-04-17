@@ -1,8 +1,17 @@
 # Cortex Frontend
 
-`cortex-next` is the interactive Next.js client for Cortex. It renders the 3D brain, loads the recorded example library, replays captured cortical frames, and turns the saved summary into a product UI.
+`cortex-next` is the interactive Next.js client for Cortex. It does not run TRIBE v2 itself. Instead, it loads a reproducible runtime manifest, replays previously captured cortical event streams, renders them on a parcel-aware brain mesh, and presents both the TRIBE-derived summary and a separate emotion-analysis layer.
 
 The current product path is backend-free recorded replay: the frontend reads a storage-hosted runtime manifest and fetches recorded stream files directly in the browser. The companion backend in `../cortex-fastapi` is still used for fixture capture, publishing, and optional live/provider work.
+
+## How This Differs From Raw TRIBE v2
+
+The upstream model predicts cortical activity. This frontend is the experimental replay and inspection layer around those predictions:
+
+- raw TRIBE output is a dense numerical time series; the frontend consumes normalized event streams and summary artifacts
+- raw TRIBE usage does not define a static library or deployment format; the frontend reads a manifest of fixed, reproducible examples
+- raw TRIBE usage does not provide parcel-aware inspection; the frontend adds a 3D cortical viewer, hover labels, split-brain interaction, and region callouts
+- raw TRIBE usage does not separate emotional interpretation from cortical evidence; the frontend displays the saved DeepSeek emotion layer alongside the preserved TRIBE summary
 
 ## What This App Does
 
@@ -13,7 +22,8 @@ At a high level, the frontend:
 3. applies captured cortical activity to the left and right hemisphere meshes
 4. stores full frame history for post-analysis replay and scrubbing
 5. renders hover inspection, split-brain viewing, and top-region callouts
-6. shows the final summary, recommendations, and technical evidence once replay completes
+6. shows the final TRIBE summary, recommendations, and technical evidence once replay completes
+7. loads and presents a separate emotion-analysis artifact when one is available
 
 ## Tech Stack
 
@@ -77,7 +87,7 @@ When the user submits:
 
 The composer now runs from the recorded example library only.
 
-Recorded entries are loaded from `NEXT_PUBLIC_RECORDED_MANIFEST_URL` when that env var is set. Each selected example includes an `events_url`, so the browser can fetch the saved JSONL stream directly without creating a backend session.
+Recorded entries are loaded from `NEXT_PUBLIC_RECORDED_MANIFEST_URL` when that env var is set. Each selected example includes an `events_url`, so the browser can fetch the saved JSONL stream directly without creating a backend session. When present, the same manifest entry also carries an `emotion_analysis_url`, which is loaded separately so the emotional interpretation remains distinct from the recorded TRIBE summary.
 
 ### 3. Replay startup
 
@@ -191,6 +201,7 @@ Once the backend emits `analysis.summary`, `CortexApp` waits briefly, then revea
 
 - the headline
 - narrative summary
+- a separate emotion estimate panel backed by the saved DeepSeek artifact
 - audience-facing insight cards
 - recommendations
 - a collapsible technical evidence section
@@ -226,7 +237,7 @@ Main frontend variable for current recorded-only deployment:
 Current Cloudinary deployment value:
 
 ```env
-NEXT_PUBLIC_RECORDED_MANIFEST_URL=https://res.cloudinary.com/dcelboq45/raw/upload/v1776277860/recorded-runtime/runtime-manifest.json
+NEXT_PUBLIC_RECORDED_MANIFEST_URL=https://res.cloudinary.com/dcelboq45/raw/upload/v1776287421/recorded-runtime/runtime-manifest.json
 ```
 
 Legacy backend variable:
@@ -294,6 +305,8 @@ That means:
 ## Relationship To The Backend
 
 The frontend does not require the backend for the current static replay deployment.
+
+In other words, this app is not a thin TRIBE v2 demo client. It is a replay, visualization, and inspection system built on top of precomputed TRIBE artifacts.
 
 If you run the legacy backend path, the frontend expects:
 
